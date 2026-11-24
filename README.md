@@ -33,6 +33,8 @@ results, ethics, and future work:
 - [Formal report — PDF](docs/RevAudit_Formal_Report.pdf)
 - [Formal report — Markdown source](docs/FORMAL_REPORT.md)
 - [Formal report — HTML](docs/FORMAL_REPORT.html)
+- [10-slide project deck — PowerPoint](docs/RevAudit_10_Slide_Deck.pptx)
+- [10-slide project deck — PDF preview](docs/RevAudit_10_Slide_Deck.pdf)
 
 ---
 
