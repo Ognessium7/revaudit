@@ -10,7 +10,7 @@
 * **Outlier & Anomaly Detection**: Flags process signals using robust Huber residuals (\|z\| ≥ 2.5) and a workload-adjusted ratio threshold (`1.5 + 0.15 × active queue`).
 * **Live Ingestion**: Paginates GitHub's REST API v3, enriches PRs with change stats and timeline events, keeps open/unreviewed PRs as right-censored observations, and handles rate limits.
 * **Paginated Review History**: Follows GitHub Link headers, syncs review events, and mirrors completed audits into the relational database.
-* **GitHub OAuth**: Optional sign-in stores the GitHub token encrypted server-side so private/restricted audits can use the user's permissions.
+* **Least-Privilege GitHub Access**: OAuth requests only `public_repo read:user`. Public audits run without login; private repositories use a fine-grained personal access token scoped to the repositories you select, so the app never asks for read/write access to every repository.
 * **Webhook Ingestion**: A signed `POST /api/webhook/github` endpoint verifies HMAC-SHA256 and processes `pull_request.closed` events in a FastAPI BackgroundTask.
 * **Historical Queries**: `GET /api/history` returns the persisted PR and review-event mirror for previous audits and webhook deliveries.
 * **Reviewer Workload Analysis**: Reconstructs concurrent review queue pressure and reports its relationship to review delay, plus a dynamic workload-adjusted anomaly threshold.
@@ -26,7 +26,7 @@
 
 ## 📄 Formal Report
 
-A complete, 38-page formal project report covering the problem statement,
+A complete, 43-page formal project report covering the problem statement,
 statistical methodology, architecture, implementation, deployment, testing,
 results, ethics, and future work:
 
@@ -73,7 +73,7 @@ A standalone, zero-dependency Chrome extension is available in `extension/` for 
 1. Open `chrome://extensions/` in Chrome, Brave, or Edge.
 2. Toggle on **Developer mode** (top-right).
 3. Click **Load unpacked** (top-left) and select the `extension/` directory.
-4. Open any GitHub repository and click the **RevAudit** icon. Public repositories work without login; sign in with GitHub OAuth or a personal access token for private repositories and the 5,000 req/hr limit. Analysis runs on the RevAudit API, so the censoring-aware model and PostgreSQL persistence are shared with the web dashboard. See [`extension/README.md`](extension/README.md) for details.
+4. Open any GitHub repository and click the **RevAudit** icon. Public repositories work without login; GitHub OAuth (public repositories only) or a fine-grained personal access token (selected private repositories) unlocks 5,000 requests/hour. Analysis runs on the RevAudit API, so the censoring-aware model and PostgreSQL persistence are shared with the web dashboard. See [`extension/README.md`](extension/README.md) for details.
 
 ### 5. Implementation walkthrough
 

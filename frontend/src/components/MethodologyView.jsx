@@ -27,7 +27,7 @@ export default function MethodologyView() {
       content: (
         <div className="space-y-3 font-sans text-xs text-slate-300 leading-relaxed">
           <p>
-            RevAudit queries GitHub's REST API with <code className="text-blue-300 font-mono">state=all</code>, follows Link-header pagination, and enriches sampled pull requests with change statistics and review timeline events. Authenticated users can analyze private repositories and receive a larger rate-limit budget; the sample window and audit timestamp are returned with the results.
+            RevAudit queries GitHub's REST API with <code className="text-blue-300 font-mono">state=all</code>, follows Link-header pagination, and enriches sampled pull requests with change statistics and review timeline events. OAuth sign-in raises the rate-limit budget for public repositories; private repositories use a fine-grained personal access token. The sample window and audit timestamp are returned with the results.
           </p>
           <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 font-mono text-[11px] space-y-1">
             <span className="text-blue-400 font-semibold block">// API Client Parameter Spec</span>

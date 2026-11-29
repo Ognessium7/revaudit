@@ -192,7 +192,7 @@ function updateAuthUI(auth) {
 
     rateLimitBadge.className = 'badge-rate-limit low';
     rateLimitBadge.textContent = '60 req/hr';
-    rateLimitDetail.textContent = 'Public repos only • Sign in for private repos & 5,000/hr';
+    rateLimitDetail.textContent = 'Public repos • Private repos need a fine-grained token';
 
     authActionBtn.textContent = 'Sign in';
     authActionBtn.className = 'auth-pill-btn';

@@ -1,15 +1,17 @@
 # RevAudit Chrome Extension
 
 A Manifest V3 popup for auditing GitHub pull request review latency. It supports
-two access modes and two sign-in options:
+three access paths:
 
 | Mode | Login required | Repository access | GitHub API limit |
 |---|---|---|---|
 | **Public mode** | No | Public repositories | 60 requests/hour |
-| **Signed-in mode** | Yes | Public and private repositories | 5,000 requests/hour |
+| **GitHub OAuth** | Yes | Public repositories | 5,000 requests/hour |
+| **Fine-grained token** | Yes | Repositories selected on the token | 5,000 requests/hour |
 
-Signed-in mode signs in with GitHub OAuth. A personal access token is available
-as an advanced fallback.
+GitHub OAuth requests only `public_repo read:user`, so it cannot read private
+repositories. For private repositories, create a fine-grained personal access
+token scoped to the repositories you need.
 
 Analysis is performed by the RevAudit FastAPI backend, which returns
 censoring-aware statistics and persists audits in PostgreSQL. Audits run in the
@@ -19,7 +21,8 @@ audit; reopen it to see progress or the completed result.
 ## Features
 
 - Public repositories work without an account.
-- One-click **Sign in with GitHub** for private repositories and 5,000 req/hr.
+- One-click **Sign in with GitHub** for public repositories and 5,000 req/hr.
+- **Fine-grained token** support for private repositories without a broad OAuth grant.
 - Detect the repository link from the active GitHub tab.
 - Kaplan–Meier cohort medians with bootstrap 95% confidence intervals.
 - Robust Huber residual triage signals and workload-adjusted flags.
@@ -53,11 +56,11 @@ No login is required. The extension calls the RevAudit API without an
 `Authorization` header. The backend uses its configured `public_repo` token, so
 public audits still work within GitHub’s limits.
 
-## Signed-in mode (OAuth)
+## Signed-in mode (OAuth, public repositories)
 
 1. Open the auth drawer and click **Sign in with GitHub**.
 2. GitHub opens in an authorization window.
-3. Approve the read-only scopes (`repo read:user`).
+3. Approve the read-only scopes (`public_repo read:user`).
 4. The window returns to the extension and the auth bar shows `@yourname`.
 
 You can close the popup while GitHub is open; the background service worker
@@ -90,14 +93,22 @@ using the client secret and returns only the access token.
 If sign-in says the endpoint is missing or not configured, either redeploy the
 backend or use a personal access token.
 
-## Advanced: personal access token
+## Private repositories: fine-grained token
 
-1. Open the auth drawer → **Use a personal access token instead**.
-2. Paste a GitHub PAT (classic or fine-grained) or an OAuth access token with
-   `repo` scope.
-3. Click **Connect**.
+GitHub OAuth Apps cannot request read-only access to private repositories; the
+old `repo` scope grants read and write to every repository. RevAudit therefore
+keeps OAuth public-only and uses fine-grained tokens for private work.
 
-Private repositories require the token to have access to them.
+1. Open the auth drawer → **Private repository? Use a fine-grained token**.
+2. Create a token at
+   [`github.com/settings/personal-access-tokens/new`](https://github.com/settings/personal-access-tokens/new).
+3. Select **only the repositories** you want to audit.
+4. Grant **Contents: Read**, **Pull requests: Read**, and **Metadata: Read**
+   (required). Add **Issues: Read** if you want issue-linked timeline events.
+5. Paste the `github_pat_...` token and click **Connect**.
+
+The token takes precedence over the server token for that request and is never
+written to the database.
 
 ## Analysis API
 
@@ -162,7 +173,7 @@ The extension does not inject content scripts or modify GitHub pages.
 - The popup requests up to 25 PRs for a fast response.
 - The Render free tier can cold-start for up to 60 seconds; the popup shows a
   wake-up message after four seconds.
-- Private repositories require a `repo`-scoped user token.
+- Private repositories require a fine-grained token with access to them.
 - OAuth requires `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET` on Render and the
   extension redirect URI on the GitHub OAuth App.
 - The extension displays the API response; it does not run its own statistics.
