@@ -157,13 +157,14 @@ RevAudit was built with the following objectives:
 ### 2.3 Scope
 
 The system analyzes public repositories through unauthenticated GitHub API access
-or OAuth limited to public repositories (`public_repo read:user`). Private
-repositories are supported through a user-supplied fine-grained personal access
-token scoped to the repositories under audit, so the application never requests
-read/write access to all of a user's repositories. The unit of analysis is a pull
-request. The primary statistical output is a set of cohort baselines, adjusted
-triage signals, and workload metrics. The system does not attempt to measure code
-quality, reviewer competence, or individual productivity.
+or OAuth limited to profile read access (`read:user`, plus `user:email` which
+Supabase adds for sign-in). Public repository reads need no repository scope.
+Private repositories are supported through a user-supplied fine-grained personal
+access token scoped to the repositories under audit, so the application never
+requests read/write access to all of a user's repositories. The unit of analysis
+is a pull request. The primary statistical output is a set of cohort baselines,
+adjusted triage signals, and workload metrics. The system does not attempt to
+measure code quality, reviewer competence, or individual productivity.
 
 ### 2.4 Contributions
 
@@ -362,7 +363,8 @@ backend; the statistical and persistence paths are unchanged.
 
 **Auth flow**
 
-1. The frontend starts Supabase GitHub OAuth with `public_repo read:user` scopes.
+1. The frontend starts Supabase GitHub OAuth with the `read:user` scope; Supabase
+   adds `user:email` for the sign-in flow.
 2. Supabase redirects back to the Pages URL with a session.
 3. The SPA stores the GitHub `provider_token` and attaches it as a bearer token.
 4. The backend validates it against GitHub and uses it for audits.
@@ -841,7 +843,9 @@ repository without leaving GitHub. It has three access paths:
 | **GitHub OAuth** | Yes | Public repositories | User token, 5,000 req/hr |
 | **Fine-grained token** | Yes | Repositories selected on the token | User token, 5,000 req/hr |
 
-OAuth requests only `public_repo read:user`; it cannot read private repositories.
+OAuth requests only `read:user` (plus `user:email` from Supabase); it cannot read
+private repositories. Public repository reads need no repository scope, so the
+OAuth grant is limited to profile read access.
 Private access uses a fine-grained personal access token with **Contents: Read**,
 **Pull requests: Read**, and **Metadata: Read** on the repositories the user
 selects. The extension is a thin client: the FastAPI backend performs the
@@ -879,7 +883,7 @@ The extension uses GitHub's OAuth web flow:
 
 1. The popup sends `START_OAUTH` to the background worker.
 2. The worker calls `chrome.identity.launchWebAuthFlow` with the public client ID,
-   `public_repo read:user` scopes, and a random `state`, using
+   `read:user` scope, and a random `state`, using
    `chrome.identity.getRedirectURL()` as the redirect.
 3. GitHub returns an authorization code to the extension.
 4. The worker validates `state` and posts the code and redirect URI to
@@ -1181,7 +1185,7 @@ PRs by default.
 
 - Supabase `/auth/v1/settings` reports the GitHub provider enabled.
 - The Supabase authorize endpoint redirects to GitHub with the correct client ID,
-  callback, and `public_repo read:user` scopes.
+  callback, and `read:user` plus `user:email` scopes.
 - PostgreSQL schema creation succeeds with all Phase 3 columns.
 - `VITE_SUPABASE_ANON_KEY` is configured for the Pages build.
 - The extension origin is accepted by backend CORS.
@@ -1249,9 +1253,9 @@ error state from storage when it reopens. A 25-PR audit completed in about 22
 seconds and a 50-PR audit in about 39 seconds in live measurements.
 
 The least-privilege change was verified in the live authorization request: the
-OAuth prompt lists `public_repo` and `read:user` only, not `repo`. Private
-repository access was exercised through a fine-grained token, which the backend
-accepts through the same bearer path and never stores.
+OAuth prompt lists `read:user` and `user:email` only, not `repo` or
+`public_repo`. Private repository access was exercised through a fine-grained
+token, which the backend accepts through the same bearer path and never stores.
 
 ### 13.6 Performance
 
@@ -1487,7 +1491,7 @@ auth_sessions
 | `GITHUB_CLIENT_ID` | fallback OAuth | Backend OAuth app |
 | `GITHUB_CLIENT_SECRET` | fallback OAuth | Backend OAuth secret |
 | `GITHUB_REDIRECT_URI` | fallback OAuth | `.../auth/github/callback` |
-| `GITHUB_OAUTH_SCOPE` | optional | OAuth scopes (default `read:user user:email public_repo`) |
+| `GITHUB_OAUTH_SCOPE` | optional | OAuth scopes (default `read:user user:email`) |
 | `FRONTEND_URL` | production | Full public frontend URL |
 | `SESSION_SECRET` | production | Session signing and token encryption key |
 | `COOKIE_SECURE` | production | `true` for HTTPS cross-site cookies |
