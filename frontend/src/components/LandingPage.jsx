@@ -311,8 +311,8 @@ export default function LandingPage({
                         </button>
                       </div>
                       <p className="text-[11px] leading-relaxed text-slate-500">
-                        Create a token with <strong>Contents: Read</strong>, <strong>Pull requests: Read</strong>,
-                        <strong> Issues: Read</strong>, and <strong>Metadata: Read</strong> on the repositories you need.{' '}
+                        Create a token with <strong>Pull requests: Read</strong>, <strong>Issues: Read</strong>,
+                        and <strong>Metadata: Read</strong> on the repositories you need.{' '}
                         <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer" className="text-orange-300 hover:underline">
                           Create one on GitHub
                         </a>

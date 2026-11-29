@@ -846,8 +846,8 @@ repository without leaving GitHub. It has three access paths:
 OAuth requests only `read:user` (plus `user:email` from Supabase); it cannot read
 private repositories. Public repository reads need no repository scope, so the
 OAuth grant is limited to profile read access.
-Private access uses a fine-grained personal access token with **Contents: Read**,
-**Pull requests: Read**, and **Metadata: Read** on the repositories the user
+Private access uses a fine-grained personal access token with **Pull requests:
+Read**, **Issues: Read**, and **Metadata: Read** on the repositories the user
 selects. The extension is a thin client: the FastAPI backend performs the
 censoring-aware analysis and PostgreSQL persistence.
 
