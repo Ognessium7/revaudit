@@ -1254,8 +1254,9 @@ seconds and a 50-PR audit in about 39 seconds in live measurements.
 
 The least-privilege change was verified in the live authorization request: the
 OAuth prompt lists `read:user` and `user:email` only, not `repo` or
-`public_repo`. Private repository access was exercised through a fine-grained
-token, which the backend accepts through the same bearer path and never stores.
+`public_repo`. Private repository access is routed through a
+repository-scoped fine-grained token, which the backend accepts through the same
+bearer path and never stores.
 
 ### 13.6 Performance
 
