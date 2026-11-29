@@ -5,6 +5,6 @@
 // different OAuth App.
 globalThis.REVAUDIT_CONFIG = {
   GITHUB_CLIENT_ID: 'Ov23liJmnjUhTCVjcHR8',
-  GITHUB_OAUTH_SCOPES: 'public_repo read:user',
+  GITHUB_OAUTH_SCOPES: 'read:user',
   API_BASE_URL: 'https://revaudit-backend.onrender.com',
 };

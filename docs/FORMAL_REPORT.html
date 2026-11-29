@@ -177,13 +177,15 @@ webhooks.</li>
 </ol>
 <h3 id="23-scope">2.3 Scope</h3>
 <p>The system analyzes public repositories through unauthenticated GitHub API access
-or OAuth limited to public repositories (<code>public_repo read:user</code>). Private
-repositories are supported through a user-supplied fine-grained personal access
-token scoped to the repositories under audit, so the application never requests
-read/write access to all of a user&#39;s repositories. The unit of analysis is a pull
-request. The primary statistical output is a set of cohort baselines, adjusted
-triage signals, and workload metrics. The system does not attempt to measure code
-quality, reviewer competence, or individual productivity.</p>
+or OAuth limited to profile read access (<code>read:user</code>, plus
+<code>user:email</code> which Supabase adds for sign-in). Public repository reads
+need no repository scope. Private repositories are supported through a
+user-supplied fine-grained personal access token scoped to the repositories under
+audit, so the application never requests read/write access to all of a user&#39;s
+repositories. The unit of analysis is a pull request. The primary statistical
+output is a set of cohort baselines, adjusted triage signals, and workload
+metrics. The system does not attempt to measure code quality, reviewer
+competence, or individual productivity.</p>
 <h3 id="24-contributions">2.4 Contributions</h3>
 <ul>
 <li>A censoring-aware review-latency pipeline built on GitHub&#39;s public REST API.</li>
@@ -488,7 +490,8 @@ computed.</li>
 </ol>
 <p><strong>Auth flow</strong></p>
 <ol>
-<li>The frontend starts Supabase GitHub OAuth with <code>public_repo read:user</code> scopes.</li>
+<li>The frontend starts Supabase GitHub OAuth with the <code>read:user</code> scope;
+Supabase adds <code>user:email</code> for the sign-in flow.</li>
 <li>Supabase redirects back to the Pages URL with a session.</li>
 <li>The SPA stores the GitHub <code>provider_token</code> and attaches it as a bearer token.</li>
 <li>The backend validates it against GitHub and uses it for audits.</li>
@@ -1155,8 +1158,10 @@ repository without leaving GitHub. It has three access paths:</p>
 <td>User token, 5,000 req/hr</td>
 </tr>
 </tbody></table>
-<p>OAuth requests only <code>public_repo read:user</code>; it cannot read private
-repositories. Private access uses a fine-grained personal access token with
+<p>OAuth requests only <code>read:user</code> (plus <code>user:email</code> from
+Supabase); it cannot read private repositories. Public repository reads need no
+repository scope, so the OAuth grant is limited to profile read access. Private
+access uses a fine-grained personal access token with
 <strong>Contents: Read</strong>, <strong>Pull requests: Read</strong>, and
 <strong>Metadata: Read</strong> on the repositories the user selects. The extension
 is a thin client: the FastAPI backend performs the censoring-aware analysis and
@@ -1188,7 +1193,7 @@ an in-flight audit. The popup reads the saved state when it reopens.</p>
 <ol>
 <li>The popup sends <code>START_OAUTH</code> to the background worker.</li>
 <li>The worker calls <code>chrome.identity.launchWebAuthFlow</code> with the public client ID,
-<code>public_repo read:user</code> scopes, and a random <code>state</code>, using
+the <code>read:user</code> scope, and a random <code>state</code>, using
 <code>chrome.identity.getRedirectURL()</code> as the redirect.</li>
 <li>GitHub returns an authorization code to the extension.</li>
 <li>The worker validates <code>state</code> and posts the code and redirect URI to
@@ -1523,7 +1528,7 @@ events.</li>
 <ul>
 <li>Supabase <code>/auth/v1/settings</code> reports the GitHub provider enabled.</li>
 <li>The Supabase authorize endpoint redirects to GitHub with the correct client ID,
-callback, and <code>public_repo read:user</code> scopes.</li>
+callback, and <code>read:user</code> plus <code>user:email</code> scopes.</li>
 <li>PostgreSQL schema creation succeeds with all Phase 3 columns.</li>
 <li><code>VITE_SUPABASE_ANON_KEY</code> is configured for the Pages build.</li>
 <li>The extension origin is accepted by backend CORS.</li>
@@ -1577,8 +1582,8 @@ Audits now run in the service worker, and the popup restores loading, done, or
 error state from storage when it reopens. A 25-PR audit completed in about 22
 seconds and a 50-PR audit in about 39 seconds in live measurements.</p>
 <p>The least-privilege change was verified in the live authorization request: the
-OAuth prompt lists <code>public_repo</code> and <code>read:user</code> only, not
-<code>repo</code>. Private repository access was exercised through a fine-grained
+OAuth prompt lists <code>read:user</code> and <code>user:email</code> only, not
+<code>repo</code> or <code>public_repo</code>. Private repository access was exercised through a fine-grained
 token, which the backend accepts through the same bearer path and never stores.</p>
 <h3 id="136-performance">13.6 Performance</h3>
 <ul>
@@ -1832,7 +1837,7 @@ auth_sessions
 <tr>
 <td><code>GITHUB_OAUTH_SCOPE</code></td>
 <td>optional</td>
-<td>OAuth scopes (default <code>read:user user:email public_repo</code>)</td>
+<td>OAuth scopes (default <code>read:user user:email</code>)</td>
 </tr>
 <tr>
 <td><code>FRONTEND_URL</code></td>

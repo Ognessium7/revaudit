@@ -9,9 +9,10 @@ three access paths:
 | **GitHub OAuth** | Yes | Public repositories | 5,000 requests/hour |
 | **Fine-grained token** | Yes | Repositories selected on the token | 5,000 requests/hour |
 
-GitHub OAuth requests only `public_repo read:user`, so it cannot read private
-repositories. For private repositories, create a fine-grained personal access
-token scoped to the repositories you need.
+GitHub OAuth requests only `read:user`, so it cannot read private repositories.
+Public repository reads need no repository scope; authentication only raises the
+rate limit. For private repositories, create a fine-grained personal access token
+scoped to the repositories you need.
 
 Analysis is performed by the RevAudit FastAPI backend, which returns
 censoring-aware statistics and persists audits in PostgreSQL. Audits run in the
@@ -60,7 +61,7 @@ public audits still work within GitHub’s limits.
 
 1. Open the auth drawer and click **Sign in with GitHub**.
 2. GitHub opens in an authorization window.
-3. Approve the read-only scopes (`public_repo read:user`).
+3. Approve the read-only profile scope (`read:user`).
 4. The window returns to the extension and the auth bar shows `@yourname`.
 
 You can close the popup while GitHub is open; the background service worker

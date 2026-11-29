@@ -44,8 +44,9 @@ export function setStoredGitHubToken(token) {
 }
 
 /**
- * Trigger GitHub OAuth authentication with public-repository and read:user scopes.
- * Private repositories require a fine-grained personal access token.
+ * Trigger GitHub OAuth authentication with the minimum read:user scope.
+ * Public repository reads need no repository scope; private repositories require
+ * a fine-grained personal access token.
  */
 export async function signInWithGitHub() {
   if (!supabase) {
@@ -63,7 +64,7 @@ export async function signInWithGitHub() {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'github',
     options: {
-      scopes: 'public_repo read:user',
+      scopes: 'read:user',
       redirectTo,
     },
   });

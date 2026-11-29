@@ -10,7 +10,7 @@
 * **Outlier & Anomaly Detection**: Flags process signals using robust Huber residuals (\|z\| ≥ 2.5) and a workload-adjusted ratio threshold (`1.5 + 0.15 × active queue`).
 * **Live Ingestion**: Paginates GitHub's REST API v3, enriches PRs with change stats and timeline events, keeps open/unreviewed PRs as right-censored observations, and handles rate limits.
 * **Paginated Review History**: Follows GitHub Link headers, syncs review events, and mirrors completed audits into the relational database.
-* **Least-Privilege GitHub Access**: OAuth requests only `public_repo read:user`. Public audits run without login; private repositories use a fine-grained personal access token scoped to the repositories you select, so the app never asks for read/write access to every repository.
+* **Least-Privilege GitHub Access**: OAuth requests only `read:user` (plus `user:email`, which Supabase adds for sign-in). Public repository reads need no repository scope; private repositories use a fine-grained personal access token scoped to the repositories you select, so the app never asks for read/write access to any repository.
 * **Webhook Ingestion**: A signed `POST /api/webhook/github` endpoint verifies HMAC-SHA256 and processes `pull_request.closed` events in a FastAPI BackgroundTask.
 * **Historical Queries**: `GET /api/history` returns the persisted PR and review-event mirror for previous audits and webhook deliveries.
 * **Reviewer Workload Analysis**: Reconstructs concurrent review queue pressure and reports its relationship to review delay, plus a dynamic workload-adjusted anomaly threshold.

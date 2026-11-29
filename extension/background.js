@@ -78,7 +78,7 @@ async function startOAuth() {
   const authorizeUrl = new URL('https://github.com/login/oauth/authorize');
   authorizeUrl.searchParams.set('client_id', clientId);
   authorizeUrl.searchParams.set('redirect_uri', redirectUri);
-  authorizeUrl.searchParams.set('scope', config.GITHUB_OAUTH_SCOPES || 'public_repo read:user');
+  authorizeUrl.searchParams.set('scope', config.GITHUB_OAUTH_SCOPES || 'read:user');
   authorizeUrl.searchParams.set('state', state);
   authorizeUrl.searchParams.set('allow_signup', 'true');
 

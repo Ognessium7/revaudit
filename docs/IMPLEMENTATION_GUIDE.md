@@ -34,8 +34,8 @@ Copy `backend/.env.example` to `backend/.env` and set:
   limits.
 - `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, and `GITHUB_REDIRECT_URI`: the
   GitHub App Client ID, generated client secret, and registered callback URL.
-- `GITHUB_OAUTH_SCOPE`: OAuth App scopes; use `read:user user:email public_repo`
-  for the deployed OAuth App.
+- `GITHUB_OAUTH_SCOPE`: OAuth App scopes; use `read:user user:email` for the
+  deployed OAuth App. Public repository reads need no repository scope.
 - `SESSION_SECRET`: a long random secret used to sign the browser session.
 - `FRONTEND_URL`: the exact frontend origin allowed by CORS and OAuth redirects.
 - `GITHUB_MAX_PAGES`: maximum PR pages fetched per audit.
@@ -308,7 +308,7 @@ FastAPI `/api/audit` endpoint. It has three access paths:
 
 - **Public mode** — no login; public repositories only.
 - **GitHub OAuth** — public repositories with the user's 5,000 req/hr budget.
-  Scopes are limited to `public_repo read:user`.
+  Scopes are limited to `read:user`.
 - **Fine-grained token** — selected private repositories with the user's
   5,000 req/hr budget.
 
