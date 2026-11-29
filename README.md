@@ -210,6 +210,7 @@ Set these environment variables in the Render dashboard:
 | `COOKIE_SECURE` | `true` |
 | `GITHUB_WEBHOOK_SECRET` | random string shared with the GitHub webhook |
 | `PERSIST_AUDITS` | `true` |
+| `GITHUB_OAUTH_SCOPE` | `read:user user:email` |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` / `GITHUB_REDIRECT_URI` | only if using the backend OAuth fallback instead of Supabase Auth |
 
 `FRONTEND_URL` is used twice: CORS takes its origin
@@ -224,7 +225,8 @@ masks with the skeleton/toast.
 ### 3. GitHub Pages frontend
 
 The workflow `.github/workflows/deploy-frontend.yml` builds `frontend/` and
-publishes to Pages. It runs on `main`, so merge the deploy branch first.
+publishes to Pages. It runs on the `deploy` branch, so merge the latest frontend
+changes there (or push `deploy`) before expecting GitHub Pages to update.
 
 Add one repository secret (Settings → Secrets and variables → Actions):
 
