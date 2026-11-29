@@ -1,0 +1,30 @@
+@startuml sequence_reviewer_workload
+!theme plain
+autonumber
+skinparam BoxPadding 10
+
+title Sequence Diagram: Reviewer Workload Snapshot
+
+participant "GitHub REST API" as GitHub
+participant "FastAPI Ingestion" as API
+database "review_events" as Events
+participant "Workload Analyzer" as Model
+participant "React Dashboard" as UI
+
+API -> GitHub : GET /issues/{number}/timeline
+GitHub --> API : reviewed, review_requested,\ncommented, ready_for_review events
+API -> Events : Upsert independent first review\n(reviewer != author, not bot)
+API -> Model : Analyze sampled review activity
+Model -> Model : For each first review, count other\nsampled PRs still open at that timestamp
+Model -> Model : Track explicit review requests\nand queue pressure
+Model --> API : first-review workload, queue size,\nthreshold, latency correlation
+API --> UI : workload_summary + per-PR metrics
+UI --> UI : Render reviewer queue and\nworkload-adjusted audit report
+
+note right of Model
+Workload is reconstructed from the sampled queue
+and explicit review requests. It is a transparent
+congestion proxy, not GitHub's private assignment state.
+end note
+
+@enduml

@@ -3,8 +3,8 @@ export const PRESENTATION_SLIDES = [
     id: '01_title',
     num: '01',
     category: 'Introduction',
-    title: 'RevAudit: Empirical Code Review Analytics',
-    subtitle: 'Controlling for Pull Request Size and Reviewer Workload to Measure True Review Effort Consistency',
+    title: 'RevAudit: Censoring-Aware Review Effort Analytics',
+    subtitle: 'From a statistical prototype to a deployed web app, API, browser extension, and formal report',
     metadata: {
       team: 'Team ArchCoders',
       course: 'UCS503 Software Engineering Laboratory',
@@ -13,238 +13,240 @@ export const PRESENTATION_SLIDES = [
     keyPoints: [
       {
         title: 'Core Engineering Problem',
-        text: 'Raw turnaround times (e.g. arithmetic mean time-to-merge) fail to evaluate engineering velocity because pull request complexity and reviewer concurrency vary by orders of magnitude.'
+        text: 'Time-to-merge conflates PR complexity, reviewer workload, abandoned work, and self-merged PRs. A flat average cannot tell a 10-line fix from a subsystem rewrite.'
       },
       {
         title: 'Empirical Solution',
-        text: 'A statistical anomaly engine built on FastAPI & Pandas that ingests live GitHub REST API v3 pull requests, stratifies by size proxy, and measures deviation from non-parametric medians.'
+        text: 'A v2 statistical engine measures time to first independent human review, keeps censored PRs in the estimate, and reports Kaplan–Meier medians with bootstrapped uncertainty.'
       },
       {
-        title: 'Prototype Integrity',
-        text: 'Live repository analytics using paginated GitHub data, censoring-aware first-review latency, bootstrap uncertainty, and robust adjusted process signals.'
+        title: 'Delivered System',
+        text: 'GitHub Pages SPA, Render FastAPI API, Supabase auth/Postgres, signed webhooks, PDF reporting, and a Manifest V3 browser extension with public, OAuth, and fine-grained-token modes.'
       }
     ],
-    speakerNotes: "Welcome. Today Team ArchCoders presents RevAudit. In modern software engineering, 'time-to-merge' is often used as a metric for team velocity. However, this metric is fundamentally broken because it treats all pull requests equally. RevAudit normalizes PR turnaround times using statistical baselines and flags true review anomalies without blaming individual contributors.",
+    speakerNotes: "Welcome. RevAudit began as a review-latency prototype and is now a deployed system. The core claim is simple: measure the review queue, not time-to-merge. The final system includes a React app on GitHub Pages, a FastAPI engine on Render, Supabase auth/Postgres, a browser extension, PDF reports, and a formal report. We also reduced GitHub access to the minimum: read:user OAuth for identity, and fine-grained read-only tokens for private repositories.",
     diagramId: null
   },
   {
     id: '02_problem',
     num: '02',
     category: 'The Problem',
-    title: 'The Flaw in Raw Turnaround Metrics & Invisible Variation',
-    subtitle: 'Why flat averages fail software engineering teams and create perverse reviewer incentives',
+    title: 'Raw Turnaround Metrics Hide Three Confounders',
+    subtitle: 'Why flat averages fail review-process analysis',
     keyPoints: [
       {
-        title: 'Uncontrolled Confounders',
-        text: 'A 10-line documentation typo fix taking 48 hours indicates severe queue stagnation or review friction. Conversely, a 2,500-line architectural subsystem refactor taking 48 hours is blazing fast. Flat arithmetic averages treat them identically.'
+        title: 'Size Confound',
+        text: 'A documentation typo and a 2,000-line refactor are not the same review job. Flat latency compares them as if they were.'
       },
       {
-        title: 'Perverse "LGTM" Incentives',
-        text: 'Evaluating engineering teams on unadjusted turnaround time actively rewards rubber-stamping trivial PRs with immediate approvals while penalizing engineers who conduct thorough, rigorous reviews on complex, critical pull requests.'
+        title: 'Workload Confound',
+        text: 'A reviewer with an active queue cannot provide the same latency as an idle reviewer. Queue pressure is not a property of the pull request.'
       },
       {
-        title: 'Reviewer Queueing & Workload Bias',
-        text: 'Senior maintainers juggling high concurrent review loads experience substantial queue latency delays that get mistakenly attributed to individual PR inertia rather than system-wide review saturation.'
+        title: 'Censoring & Self-Merge Bias',
+        text: 'Open PRs, closed-unreviewed PRs, and self-merged PRs disappear from complete-case averages. The slowest and least-reviewed work is systematically removed.'
       }
     ],
-    statisticalTakeaway: 'Code review latency in empirical software engineering follows heavy-tailed, right-skewed distributions (log-normal/Pareto). Parametric arithmetic averages (μ) are distorted by outliers, making non-parametric cohort medians mandatory.',
-    speakerNotes: "When engineering leadership inspects average turnaround times, they suffer from invisible variation. Confounders like PR complexity and reviewer fatigue hide within the numbers. An engineer conducting a 2-day thorough review on a multi-file architectural change is penalized, while someone typing 'LGTM' in 5 minutes on a typo is rewarded. We need statistical normalization.",
-    diagramId: '04_sequence_pandas_baseline'
+    statisticalTakeaway: 'Review latency is right-skewed and censored. The correct default is a survival-aware cohort median, with uncertainty and coverage shown explicitly — not an arithmetic mean over only the PRs that happened to be reviewed.',
+    speakerNotes: "Three confounders motivate the design: PR size, reviewer workload, and censoring. Self-merge is a special case of censoring: merging is not a review event. If we average only reviewed PRs, we silently delete the work that waited longest or never received a formal review. RevAudit keeps those observations in the denominator.",
+    diagramId: null
   },
   {
     id: '03_solution',
     num: '03',
     category: 'Methodology',
-    title: 'Censoring-Aware Review Latency Analysis',
-    subtitle: 'A five-stage event-based and uncertainty-aware process analysis',
+    title: 'The Five-Stage Censoring-Aware Pipeline',
+    subtitle: 'From GitHub ingestion to adjusted process triage',
     stages: [
       {
-        step: '1. Paginated Ingestion',
-        desc: 'Fetches recent open and closed PRs with pagination, metadata, code-change statistics, and timeline events.'
+        step: '1. Auth & Ingest',
+        desc: 'Supabase OAuth (read:user) or a fine-grained PAT; paginated PRs, details, and issue timelines.'
       },
       {
-        step: '2. Complexity Stratification',
-        desc: 'Groups by changed lines and files; records with unavailable code statistics stay in an Unknown cohort.'
+        step: '2. Censor',
+        desc: 'First independent human review is the event. Open, closed-unreviewed, and self-merged PRs stay right-censored.'
       },
       {
-        step: '3. First Review & Censoring',
-        desc: 'Measures time to first human review and retains unreviewed PRs as right-censored observations.'
+        step: '3. Stratify',
+        desc: 'Small ≤100 lines/≤5 files; Medium ≤1,000/≤20; Large above either cutoff; Unknown when metadata is missing.'
       },
       {
-        step: '4. Kaplan–Meier & Bootstrap',
-        desc: 'Estimates cohort medians with Kaplan–Meier and reports percentile bootstrap 95% intervals when support is sufficient.'
+        step: '4. Estimate',
+        desc: 'Kaplan–Meier median per cohort; bootstrap 95% interval only when sample and event support permit.'
       },
       {
-        step: '5. Robust Adjusted Triage',
-        desc: 'Uses Huber regression on latency with code churn, file count, contributor history, and reviewer activity; residual signals are process triage, not quality scores.'
+        step: '5. Triage',
+        desc: 'Huber regression on log latency plus the workload rule 1.5 + 0.15 × active queue. Signals are not quality scores.'
       }
     ],
-    speakerNotes: "RevAudit estimates time to first human review, keeps open and unreviewed work as censored observations, and separates lifecycle stages. Code churn and file count provide coarse scope controls. Bootstrap uncertainty and robust adjusted residuals are surfaced with sample limitations so signals guide process investigation rather than individual evaluation.",
+    speakerNotes: "The pipeline has five stages. Authentication is first because the GitHub API budget determines whether a 50-PR audit can finish. The engine then builds one record per PR, identifies the first independent review, censors the rest, assigns a size cohort, estimates survival medians, and finally adds robust and workload-adjusted triage signals. Every stage preserves the evidence needed to audit the result.",
     diagramId: '02_sequence_audit_request'
   },
   {
     id: '04_validation',
     num: '04',
     category: 'Empirical Case Study',
-    title: 'Live Empirical Validation: fastapi/fastapi Repository',
-    subtitle: 'Auditing 30 live closed pull requests to verify size-controlled anomaly detection',
+    title: 'Live Validation: django/django',
+    subtitle: '50 live pull requests across a nine-day window, including 30 censored observations',
     caseStudy: {
-      repo: 'fastapi/fastapi',
+      repo: 'django/django',
+      totalSample: 50,
       totalClosed: 30,
-      mergedCount: 9,
-      unmergedDropped: 21,
-      anomaliesCount: 1,
+      mergedCount: 11,
+      observedCount: 20,
+      censoredCount: 30,
+      anomaliesCount: 0,
       cohorts: [
-        { name: 'Small PRs (<250 chars)', n: 3, median: '0.39 hrs (~23 mins)', ci: '[0.00h, 2.15h]', threshold: '> 0.58 hrs' },
-        { name: 'Large PRs (>1000 chars)', n: 6, median: '8.04 hrs', ci: '[7.56h, 8.51h]', threshold: '> 12.06 hrs' }
+        { name: 'Small (≤100 lines, ≤5 files)', n: 40, median: 'Median not reached', ci: 'Unavailable (15 events / 25 censored)', threshold: '1.5 + 0.15 × queue' },
+        { name: 'Medium (≤1,000 lines, ≤20 files)', n: 10, median: '63.24 hours', ci: 'Unavailable (5 events)', threshold: '1.5 + 0.15 × queue' }
       ],
-      anomalyHighlight: {
-        pr: '#16282',
-        title: '👥 Update FastAPI People - Sponsors',
-        author: '@pr-submit[bot]',
-        size: '34 chars (Small Cohort)',
-        reviewTime: '3.55 hours',
-        ratio: '9.1x cohort median',
-        finding: 'While 3.55 hours is low compared to large refactorings (8h), it is severely anomalous for an automated 34-character sponsor list refresh in a repository where small PRs typically merge within 23 minutes. Size control prevents this bottleneck from going unnoticed.'
-      }
+      note: 'Thirty PRs had no formal first review and remain censored. The Small cohort therefore reports “median not reached” instead of averaging only its 15 observed reviews. The Medium cohort has enough events to estimate a median, but not enough support for a stable 95% interval.'
     },
-    speakerNotes: "Here is empirical validation using live GitHub data from FastAPI. Notice that Large PRs take a median of 8 hours, while Small PRs take 23 minutes. If we didn't control for size, PR #16282 at 3.5 hours would look fast. But because our engine knows it's a 34-character bot update, it correctly flags that it took 9.1 times longer than normal—a statistically significant outlier.",
-    diagramId: null
+    speakerNotes: "This is a live django/django sample, not a mock. Fifty recent PRs produced 20 observed first reviews and 30 censored observations. The Small cohort has 40 PRs but only 15 observed reviews, so the survival curve never reaches 50% and the median is reported as not reached. The Medium cohort has a 63-hour median but too little event support for a stable interval. This is the behaviour we want: report what the data supports, and refuse to fabricate the rest.",
+    diagramId: '04_sequence_statistical_baseline'
   },
   {
     id: '05_architecture',
     num: '05',
     category: 'System Design',
-    title: 'System Architecture & Rapid Prototype Constraints',
-    subtitle: 'FastAPI + React audit platform with persistence, workload context, and reporting',
+    title: 'Deployed Architecture and Least-Privilege Access',
+    subtitle: 'One API contract shared by the web app, extension, webhooks, and reports',
     architecturePoints: [
       {
-        layer: 'FastAPI Backend (:8000)',
-        details: 'Python ASGI server with GitHub OAuth, bounded Link-header pagination, review-event sync, Pandas analytics, workload metrics, and PDF export.'
+        layer: 'React SPA · GitHub Pages',
+        details: 'Hash-routed overview, contributor, reviewer, and manager views; shared audit payload; print-ready manager report; private-token modal when access is denied.'
       },
       {
-        layer: 'React Frontend Dashboard (:5173)',
-        details: 'Modern reactive SPA serving both as the interactive presentation deck and operational review audit console with instant state synchronization.'
+        layer: 'FastAPI · Render',
+        details: 'Audit, history, webhook, OAuth exchange, and PDF endpoints. Stateless analysis, in-memory cache, and background PostgreSQL mirroring.'
       },
       {
-        layer: 'Neon-Compatible Persistence',
-        details: 'SQLAlchemy stores repositories, PRs, review events, and encrypted OAuth sessions; local SQLite remains available for development.'
+        layer: 'Supabase · Auth + PostgreSQL',
+        details: 'GitHub OAuth broker for identity, plus persisted users, repositories, PRs, review events, auth sessions, and audit history.'
       },
       {
-        layer: 'CORS & Deployment Ready',
-        details: 'Fully configured CORS middleware enabling cross-origin integration between Vite frontend, local backend, and production Render endpoints.'
+        layer: 'GitHub REST API + Webhooks',
+        details: 'Paginated PRs and issue timelines; signed pull_request.closed ingestion; 5,000 requests/hour for authenticated users.'
+      },
+      {
+        layer: 'Manifest V3 Extension',
+        details: 'Public mode, OAuth for public repositories and 5,000/hour, fine-grained token for private repositories, persisted service-worker audit state.'
+      },
+      {
+        layer: 'Least-Privilege Access',
+        details: 'OAuth requests read:user only. Private repositories use repository-scoped Pull requests/Issues/Metadata read tokens. No broad repo scope and no server-side token persistence.'
       }
     ],
-    speakerNotes: "The current architecture keeps the original FastAPI and Pandas engine while adding the persistence required for pagination, review-event workload analysis, OAuth sessions, and portable PDF reports.",
+    speakerNotes: "The deployed architecture is one engine with several surfaces. The SPA and extension call the same /api/audit contract. Supabase handles identity and stores the relational mirror. Render runs the statistical engine and PDF report builder. GitHub supplies PR data and signed webhooks. Access is deliberately split: read:user OAuth for identity and public reads, and a fine-grained read-only token for private repositories. The private-token modal turns an access error into a guided recovery step.",
     diagramId: '06_class_diagram'
   },
   {
     id: '06_team',
     num: '06',
     category: 'Team ArchCoders',
-    title: 'Team Roles, Responsibilities & Deliverables',
-    subtitle: 'UCS503 Software Engineering Lab specialization and technical division',
+    title: 'Roles, Responsibilities, and Delivered Artifacts',
+    subtitle: 'How the team moved from prototype to a deployed, documented system',
     members: [
       {
         name: 'Sparsh Khandelwal',
-        role: 'Backend & Statistical Math Engine Lead',
-        badge: 'Python / FastAPI / Pandas',
+        role: 'Backend & Statistical Engine Lead',
+        badge: 'Python / FastAPI / NumPy',
         deliverables: [
-          'FastAPI application routing and CORS architecture (backend/main.py)',
-          'Pandas data pipeline for survival imputation and cohort median aggregation',
-          'GitHub REST API v3 integration with 403 rate-limit and 404 handler',
-          'Kaplan–Meier medians, bootstrap 95% intervals, and robust adjusted process triage'
+          'FastAPI routes, persistence, webhooks, and PDF reporting',
+          'Censoring-aware engine: Kaplan–Meier, bootstrap, Huber, workload rule',
+          'GitHub API ingestion, token precedence, and error handling',
+          '25 backend tests covering auth, persistence, workload, and reports'
         ]
       },
       {
         name: 'Dheeraj',
-        role: 'System Architecture & UML Modeling Lead',
-        badge: 'PlantUML / Domain Design',
+        role: 'System Architecture & UML Lead',
+        badge: 'PlantUML / Deployment',
         deliverables: [
-          'Authored 5 core Sequence Diagrams (OAuth, Ingestion, Baseline, Audit, PDF)',
-          'Authored comprehensive Domain Class Diagram (User, Repo, PR, Model)',
-          'Structural entity-relationship and software design documentation',
-          'Statistical specification compliance verification'
+          'Eight current sequence/class diagrams, including OAuth, audit, ingestion, statistical, workload, and private-token flows',
+          'Formal report, implementation guide, and deployment configuration',
+          'CORS, Pages/Render/Supabase integration, and least-privilege design',
+          'This presentation and the project evolution report'
         ]
       },
       {
         name: 'Adityaraj Singh',
-        role: 'Frontend & UI/UX Integration Lead',
-        badge: 'React 19 / Tailwind / SVG Charts',
+        role: 'Frontend & Extension Lead',
+        badge: 'React 19 / Tailwind / MV3',
         deliverables: [
-          'Single-page application dashboard with live repository audit console',
-          'Interactive dual-mode navigation (Academic Slide Deck vs. Live Demo)',
-          'Responsive statistical metric cards and sortable anomaly table',
-          'PlantUML source code inspectors and SVG diagram rendering'
+          'Role-based SPA: overview, contributor, reviewer, and manager views',
+          'Contributor dashboard with merged-without-review visibility',
+          'Browser extension with public, OAuth, and private-token modes',
+          'Private-repository modal, inline validation, and PDF/print UX'
         ]
       },
       {
         name: 'Vaibhav Goyal',
-        role: 'QA, Verification & Testing Lead',
+        role: 'QA, Verification & Presentation Lead',
         badge: 'QA / Validation / Slides',
         deliverables: [
-          'Edge case testing (unmerged PR filtering, rate limits, 404 not found)',
-          'Live endpoint verification against open-source repositories',
-          'Academic lab compliance audit and slide rehearsal coordination',
-          'Data validation against official GitHub API schemas'
+          'Live endpoint verification across public repositories and auth modes',
+          'CORS, deployment, OAuth-scope, and private-token regression checks',
+          'Report and slide review, rubric compliance, and demo rehearsal',
+          'Edge cases: rate limits, 404s, self-merged PRs, and insufficient support'
         ]
       }
     ],
-    speakerNotes: "Our team divided responsibilities cleanly: Sparsh developed the Python backend and statistical math engine; Dheeraj led the software architecture and authored all PlantUML diagrams; Adityaraj integrated the UI dashboard, and Vaibhav ensured edge-case resilience.",
+    speakerNotes: "The work split follows the system boundaries: backend and statistics, architecture and documentation, frontend and extension, and QA/verification. The important point is that the final artifacts are integrated: the diagrams describe the code, the report describes the deployed system, and the presentation uses the same audit payload you can open in the live demo.",
     diagramId: null
   },
   {
     id: '07_roadmap',
     num: '07',
     category: 'Future Scope',
-    title: 'Remaining Work: Scaling to Production Infrastructure',
-    subtitle: 'Architectural roadmap for transitioning from lab prototype to enterprise audit platform',
+    title: 'What Is Already Done and What Comes Next',
+    subtitle: 'Production foundation delivered; next steps focus on access and scale',
     roadmapItems: [
       {
-        title: '1. Asynchronous Webhook Ingestion',
-        desc: 'Deploy background workers listening to GitHub Webhook events (pull_request.closed) to eliminate on-demand latency for very large repositories.'
+        title: '1. GitHub App for Private Repos',
+        desc: 'Replace the manual PAT with a read-only GitHub App installed on selected repositories or all repositories. One-click private access without broad repo scope.'
       },
       {
-        title: '2. Validated Statistical Estimation',
-        desc: 'Replace prototype mock confidence intervals with a validated estimator and add large-sample performance tests.'
+        title: '2. Chrome Web Store Release',
+        desc: 'Publish the Manifest V3 extension with automatic updates, store review, and managed enterprise deployment.'
       },
       {
-        title: '3. Organization Authorization',
-        desc: 'Add repository-level permissions and multi-user organization policies around OAuth sessions.'
+        title: '3. Asynchronous Audit Jobs',
+        desc: 'Move large-repository audits to queued workers with progress events, retries, and result caching beyond the current in-memory window.'
       },
       {
-        title: '4. Production Reporting',
-        desc: 'Add scheduled reports and richer charts to the existing PDF export pipeline.'
+        title: '4. True Role-Based Access',
+        desc: 'Add organization and repository roles, admin policy controls, retention rules, and audit-log export.'
       }
     ],
-    speakerNotes: "Persistence, OAuth, reviewer workload context, and PDF export are now implemented. The next production step is asynchronous webhook ingestion and stronger organization-level authorization.",
-    diagramId: '05_sequence_pdf_export'
+    speakerNotes: "Webhooks, persistence, role dashboards, PDF reporting, the extension, and least-privilege access are already implemented. The next major access improvement is a GitHub App: it would give one-click private-repository audits with read-only permissions, without requesting the broad repo scope. After that, store publication, async jobs, and true role-based access are the main scaling items.",
+    diagramId: '08_sequence_private_token'
   },
   {
     id: '08_ethics',
     num: '08',
     category: 'Ethical Safeguards',
-    title: 'Ethical Limits & Responsible Research Boundaries',
-    subtitle: 'Product safeguards ensuring statistical rigor without punitive misapplication',
+    title: 'Statistical Rigor Without Punitive Misuse',
+    subtitle: 'Guardrails for interpreting review-process signals responsibly',
     principles: [
       {
-        title: 'No Individual Developer Verdicts',
-        desc: 'RevAudit evaluates process consistency across cohorts. It never produces individual blame scores or punitive developer ratings.'
+        title: 'No Individual Verdicts',
+        desc: 'RevAudit reports process patterns across cohorts. It never produces individual blame scores or developer rankings.'
       },
       {
-        title: 'Patterns, Not Accusations',
-        desc: 'Anomalies represent statistical outliers requiring human qualitative context (e.g., waiting for CI builds, design discussions), not developer negligence.'
+        title: 'Merging Is Not Reviewing',
+        desc: 'Self-merged and closed-unreviewed PRs remain censored. The contributor dashboard labels them explicitly instead of treating them as reviewed.'
       },
       {
-        title: 'Explicit Sampling Uncertainty',
-        desc: 'Bootstrap 95% intervals are displayed when sample size and event support permit; otherwise uncertainty is clearly marked unavailable.'
+        title: 'Uncertainty Is Visible',
+        desc: 'Medians, intervals, and adjusted signals are shown only when sample and event support permit. “Median not reached” is a valid result.'
       },
       {
-        title: 'Confounder-Controlled Evaluation',
-        desc: 'Never judge turnaround time without controlling for pull request size proxy, bot authoring, and survival bias.'
+        title: 'Least-Privilege Access',
+        desc: 'OAuth asks only for read:user; private repositories use fine-grained read-only tokens; user tokens are not stored in the database.'
       }
     ],
-    speakerNotes: "Finally, our ethical safeguards ensure RevAudit is used constructively. RevAudit flags process bottlenecks and invisible friction—it never ranks or accuses individual engineers.",
+    speakerNotes: "The ethical guardrails follow directly from the statistics. A self-merge is not a fast review. A median that the data cannot support is not a failure. And a review audit should not require write access to every private repository. These choices make the tool safer to use and easier to defend in a formal review.",
     diagramId: null
   }
 ];

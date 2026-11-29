@@ -210,22 +210,26 @@ export default function PresentationDeck({ onNavigateToAudit }) {
           {/* Slide 4: Empirical Case Study Matrix */}
           {slide.id === '04_validation' && slide.caseStudy && (
             <div className="space-y-4 font-mono text-xs">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 <div className="p-3 rounded-lg bg-slate-950/80 border border-slate-800">
                   <span className="text-[10px] text-slate-500 uppercase">Target Repository</span>
                   <strong className="text-orange-400 block text-sm">{slide.caseStudy.repo}</strong>
                 </div>
                 <div className="p-3 rounded-lg bg-slate-950/80 border border-slate-800">
-                  <span className="text-[10px] text-slate-500 uppercase">Ingested Closed PRs</span>
-                  <strong className="text-slate-200 block text-sm">{slide.caseStudy.totalClosed} PRs</strong>
+                  <span className="text-[10px] text-slate-500 uppercase">PRs in Sample</span>
+                  <strong className="text-slate-200 block text-sm">{slide.caseStudy.totalSample ?? slide.caseStudy.totalClosed} PRs</strong>
                 </div>
                 <div className="p-3 rounded-lg bg-slate-950/80 border border-slate-800">
-                  <span className="text-[10px] text-slate-500 uppercase">Merged PRs (Imputed)</span>
-                  <strong className="text-emerald-400 block text-sm">{slide.caseStudy.mergedCount} PRs</strong>
+                  <span className="text-[10px] text-slate-500 uppercase">Observed Reviews</span>
+                  <strong className="text-emerald-400 block text-sm">{slide.caseStudy.observedCount ?? slide.caseStudy.mergedCount} PRs</strong>
+                </div>
+                <div className="p-3 rounded-lg bg-slate-950/80 border border-slate-800">
+                  <span className="text-[10px] text-slate-500 uppercase">Censored</span>
+                  <strong className="text-sky-300 block text-sm">{slide.caseStudy.censoredCount ?? '—'} PRs</strong>
                 </div>
                 <div className="p-3 rounded-lg bg-slate-950/80 border border-slate-800">
                   <span className="text-[10px] text-slate-500 uppercase">Flagged Anomalies</span>
-                  <strong className="text-rose-400 block text-sm">{slide.caseStudy.anomaliesCount} PR</strong>
+                  <strong className="text-rose-400 block text-sm">{slide.caseStudy.anomaliesCount} PRs</strong>
                 </div>
               </div>
 
@@ -248,13 +252,20 @@ export default function PresentationDeck({ onNavigateToAudit }) {
                         <span>{c.ci}</span>
                       </div>
                       <div className="flex justify-between text-amber-400 text-[11px]">
-                        <span>Anomaly Threshold:</span>
+                        <span>Workload Rule:</span>
                         <span>{c.threshold}</span>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
+
+              {slide.caseStudy.note && (
+                <div className="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/30 space-y-1">
+                  <span className="text-sky-300 font-bold uppercase text-[10px] block">Censoring Takeaway</span>
+                  <p className="text-slate-300 font-sans text-xs leading-relaxed">{slide.caseStudy.note}</p>
+                </div>
+              )}
 
               {/* Anomaly Highlight */}
               {slide.caseStudy.anomalyHighlight && (

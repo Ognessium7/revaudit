@@ -1,0 +1,42 @@
+@startuml sequence_private_token
+!theme plain
+autonumber
+skinparam BoxPadding 10
+
+title Sequence Diagram: Private Repository Access via Fine-Grained PAT
+
+actor "User" as User
+participant "React SPA\n(PrivateRepoAccessModal)" as Frontend
+participant "GitHub Settings" as Settings
+participant "FastAPI Backend" as Backend
+participant "GitHub REST API" as GitHub
+
+User -> Frontend : Audit failed with 401 / 403 / 404
+Frontend -> User : Open private-repository modal\nwith token instructions
+User -> Settings : Create fine-grained PAT
+Settings --> User : github_pat_...
+note right of Settings
+Select only the required repositories.
+Grant Pull requests: Read, Issues: Read,
+and Metadata: Read. No write permissions.
+end note
+
+User -> Frontend : Paste token and click "Connect and retry"
+Frontend -> Frontend : Keep token in browser storage\n(not server-side database)
+Frontend -> Backend : GET /api/auth/me\nAuthorization: Bearer github_pat_...
+Backend -> GitHub : GET /user
+GitHub --> Backend : id, login, avatar_url
+Backend --> Frontend : authenticated user
+
+Frontend -> Backend : GET /api/audit?owner={owner}&repo={repo}\nAuthorization: Bearer github_pat_...
+Backend -> GitHub : GET /repos/{owner}/{repo}/pulls\nAuthorization: Bearer github_pat_...
+GitHub --> Backend : private repository data
+Backend --> Frontend : 200 OK v2 audit payload
+Frontend --> User : Private audit succeeds
+
+alt token invalid or missing repository access
+    Backend --> Frontend : 401 / 403 / 404 detail
+    Frontend -> User : Keep modal open and explain\nwhich permission or repository is missing
+end
+
+@enduml

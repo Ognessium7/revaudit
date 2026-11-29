@@ -2,29 +2,29 @@
 !theme plain
 autonumber
 skinparam BoxPadding 10
-skinparam ParticipantPadding 15
 
 title Sequence Diagram: Reviewer Workload Snapshot
 
 participant "GitHub REST API" as GitHub
-participant "FastAPI Sync" as API
+participant "FastAPI Ingestion" as API
 database "review_events" as Events
 participant "Workload Analyzer" as Model
 participant "React Dashboard" as UI
 
-API -> GitHub : GET /pulls/{number}/reviews
-GitHub --> API : Reviewer, state, submitted_at
-API -> Events : Upsert review event by GitHub review ID
-API -> Model : Analyze events grouped by reviewer
-Model -> Model : For each event, find other PRs\npreviously reviewed by reviewer
-Model -> Model : Keep PRs open at event timestamp
-Model --> API : First-review workload, rounds,\nlatency correlation, slope
-API --> UI : workload_summary + PR metrics
-UI --> UI : Render queue metric and audit report
+API -> GitHub : GET /issues/{number}/timeline
+GitHub --> API : reviewed, review_requested,\ncommented, ready_for_review events
+API -> Events : Upsert independent first review\n(reviewer != author, not bot)
+API -> Model : Analyze sampled review activity
+Model -> Model : For each first review, count other\nsampled PRs still open at that timestamp
+Model -> Model : Track explicit review requests\nand queue pressure
+Model --> API : first-review workload, queue size,\nthreshold, latency correlation
+API --> UI : workload_summary + per-PR metrics
+UI --> UI : Render reviewer queue and\nworkload-adjusted audit report
 
 note right of Model
-Workload is a transparent queue-congestion proxy,
-not a claim about private assignment state.
+Workload is reconstructed from the sampled queue
+and explicit review requests. It is a transparent
+congestion proxy, not GitHub's private assignment state.
 end note
 
 @enduml
