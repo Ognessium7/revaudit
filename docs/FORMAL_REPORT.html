@@ -1162,7 +1162,7 @@ repository without leaving GitHub. It has three access paths:</p>
 Supabase); it cannot read private repositories. Public repository reads need no
 repository scope, so the OAuth grant is limited to profile read access. Private
 access uses a fine-grained personal access token with
-<strong>Contents: Read</strong>, <strong>Pull requests: Read</strong>, and
+<strong>Pull requests: Read</strong>, <strong>Issues: Read</strong>, and
 <strong>Metadata: Read</strong> on the repositories the user selects. The extension
 is a thin client: the FastAPI backend performs the censoring-aware analysis and
 PostgreSQL persistence.</p>

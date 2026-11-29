@@ -104,8 +104,8 @@ keeps OAuth public-only and uses fine-grained tokens for private work.
 2. Create a token at
    [`github.com/settings/personal-access-tokens/new`](https://github.com/settings/personal-access-tokens/new).
 3. Select **only the repositories** you want to audit.
-4. Grant **Contents: Read**, **Pull requests: Read**, and **Metadata: Read**
-   (required). Add **Issues: Read** if you want issue-linked timeline events.
+4. Grant **Pull requests: Read**, **Issues: Read**, and **Metadata: Read** on
+   the selected repositories.
 5. Paste the `github_pat_...` token and click **Connect**.
 
 The token takes precedence over the server token for that request and is never
