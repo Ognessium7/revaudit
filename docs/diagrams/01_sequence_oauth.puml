@@ -15,7 +15,7 @@ participant "GitHub OAuth\nProvider" as GitHub
 User -> Frontend : Click "Sign in with GitHub"
 activate Frontend
 
-Frontend -> GitHub : Redirect to /login/oauth/authorize\n(client_id, scope=repo,read:user)
+Frontend -> GitHub : Redirect to /login/oauth/authorize\n(client_id, scope=read:user)
 activate GitHub
 GitHub --> User : Prompt for GitHub Credentials & Scopes
 User -> GitHub : Authorize Application Permissions
