@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Clock3,
+  GitMerge,
   GitPullRequest,
   Lightbulb,
   Scissors,
@@ -64,6 +65,7 @@ export default function ContributorDashboard({ auditData, currentRepo, loading, 
   const flaggedCount = contributorPRs.filter((pr) => pr.is_anomaly).length;
   const matchingFullSample = allPullRequests.filter((pr) => (pr.author || '').toLowerCase() === username.trim().replace(/^@/, '').toLowerCase()).length;
   const activePRs = contributorPRs.filter((pr) => pr.is_open);
+  const mergedWithoutReview = contributorPRs.filter((pr) => pr.is_merged && pr.first_review_observed !== true).length;
 
   return (
     <div className="space-y-6 font-sans">
@@ -120,11 +122,21 @@ export default function ContributorDashboard({ auditData, currentRepo, loading, 
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <SummaryCard icon={GitPullRequest} label="PRs in sample" value={contributorPRs.length} hint={isPartialSample ? 'Partial sample' : 'Recent repository sample'} />
             <SummaryCard icon={Clock3} label="Median first-review latency" value={formatDuration(turnaroundValues.length ? medianTurnaround : null)} hint="Time to first human review" />
+            <SummaryCard icon={GitMerge} label="Merged without review" value={mergedWithoutReview} hint="Merged before any formal review" tone={mergedWithoutReview ? 'amber' : 'emerald'} />
             <SummaryCard icon={AlertTriangle} label="Triage signals" value={`${flaggedCount} / ${contributorPRs.length}`} hint="Adjusted process residuals" tone={flaggedCount ? 'amber' : 'emerald'} />
           </div>
+
+          {mergedWithoutReview > 0 && (
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-relaxed text-amber-200">
+              {mergedWithoutReview === 1
+                ? '1 PR was merged without a formal human review.'
+                : `${mergedWithoutReview} PRs were merged without a formal human review.`}{' '}
+              Merging is not a review, so {mergedWithoutReview === 1 ? 'it remains' : 'they remain'} censored and {mergedWithoutReview === 1 ? 'does' : 'do'} not contribute a first-review latency.
+            </div>
+          )}
 
           <section className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
             <div className="border-b border-slate-800 px-4 py-3">
@@ -187,7 +199,7 @@ export default function ContributorDashboard({ auditData, currentRepo, loading, 
           <section className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
             <div className="border-b border-slate-800 px-4 py-3">
               <h2 className="text-sm font-semibold text-white">Your pull requests</h2>
-              <p className="mt-1 text-xs text-slate-400">Open PRs without a first review are right-censored at audit time. Signals describe process patterns, not contributor performance.</p>
+              <p className="mt-1 text-xs text-slate-400">Open PRs without a first review are right-censored at audit time. PRs merged before a formal review are marked separately and do not contribute a first-review latency.</p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-xs">
@@ -205,6 +217,18 @@ export default function ContributorDashboard({ auditData, currentRepo, loading, 
                     const hours = pr.first_review_latency_hours;
                     const median = pr.expected_first_review_hours;
                     const flagged = Boolean(pr.is_anomaly);
+                    const comparisonLabel = flagged
+                      ? `${pr.anomaly_direction?.replaceAll('_', ' ')} (triage)`
+                      : pr.first_review_observed
+                        ? 'No adjusted signal'
+                        : pr.is_merged
+                          ? 'Merged without review'
+                          : pr.is_open
+                            ? 'Censored / awaiting review'
+                            : 'Closed without review';
+                    const comparisonClass = flagged || (!pr.first_review_observed && pr.is_merged)
+                      ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+                      : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300';
                     return (
                       <tr key={pr.pr_number} className="hover:bg-slate-800/30">
                         <td className="px-4 py-3">
@@ -218,8 +242,8 @@ export default function ContributorDashboard({ auditData, currentRepo, loading, 
                         <td className="px-4 py-3 text-right font-mono text-slate-200">{formatDuration(hours)}</td>
                         <td className="px-4 py-3 text-right font-mono text-slate-400">{formatDuration(median)}</td>
                         <td className="px-4 py-3">
-                          <span className={`rounded-full border px-2 py-1 text-[11px] ${flagged ? 'border-amber-500/30 bg-amber-500/10 text-amber-300' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'}`}>
-                            {flagged ? `${pr.anomaly_direction?.replaceAll('_', ' ')} (triage)` : pr.first_review_observed ? 'No adjusted signal' : 'Censored / awaiting review'}
+                          <span className={`rounded-full border px-2 py-1 text-[11px] ${comparisonClass}`}>
+                            {comparisonLabel}
                           </span>
                         </td>
                       </tr>
