@@ -120,7 +120,20 @@ class GitHubClient:
             "reset_at": response.headers.get("X-RateLimit-Reset"),
         }
         if response.status_code == 404:
-            raise GitHubAPIError(404, "Repository or requested pull request data was not found.")
+            if self.authenticated:
+                detail = (
+                    "GitHub could not find this repository, or the token cannot access it."
+                )
+            else:
+                detail = (
+                    "GitHub could not find this repository. It may be private, or the name may be wrong."
+                )
+            raise GitHubAPIError(404, detail)
+        if response.status_code == 401:
+            raise GitHubAPIError(
+                401,
+                "GitHub rejected the access token. Sign in again or paste a new fine-grained token.",
+            )
         if response.status_code in (403, 429):
             remaining = response.headers.get("X-RateLimit-Remaining")
             reset = response.headers.get("X-RateLimit-Reset")
@@ -129,7 +142,11 @@ class GitHubClient:
                 if reset:
                     detail += f" Rate limit reset timestamp: {reset}."
                 raise GitHubAPIError(429, detail, response.headers.get("Retry-After"))
-            raise GitHubAPIError(403, "GitHub denied access to this repository or API resource.")
+            raise GitHubAPIError(
+                403,
+                "GitHub denied access to this repository. The token may lack Pull requests/Issues read access, "
+                "or the organization may require SAML SSO authorization.",
+            )
         if response.status_code >= 400:
             raise GitHubAPIError(response.status_code, f"GitHub API returned HTTP {response.status_code}.")
         try:

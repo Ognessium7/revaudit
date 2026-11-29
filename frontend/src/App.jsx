@@ -17,15 +17,17 @@ import ContributorDashboard from './components/ContributorDashboard';
 import ReviewerDashboard from './components/ReviewerDashboard';
 import ManagerDashboard from './components/ManagerDashboard';
 import RequireAuth from './components/RequireAuth';
+import PrivateRepoAccessModal from './components/PrivateRepoAccessModal';
 import { ColdStartToast } from './components/SkeletonLoader';
 import { ErrorState } from './components/States';
 import { FALLBACK_AUDIT_DATA } from './data/sampleAudits';
 import { apiUrl, getAuthHeaders } from './lib/api';
-import { 
-  supabase, 
-  signInWithGitHub, 
-  signOut, 
-  setStoredGitHubToken 
+import {
+  supabase,
+  signInWithGitHub,
+  signOut,
+  setStoredGitHubToken,
+  getStoredGitHubToken,
 } from './lib/supabase';
 import { 
   GitPullRequest, 
@@ -66,6 +68,47 @@ function tabForPath(pathname) {
   return 'home';
 }
 
+function describeAuditError(status, detail, hasToken) {
+  if (status === 404) {
+    return {
+      message: detail || (hasToken
+        ? 'GitHub could not find this repository, or the token cannot access it.'
+        : 'GitHub could not find this repository. It may be private, or the name may be wrong.'),
+      hint: hasToken
+        ? 'Check that the token has not expired and includes this repository with Pull requests: Read, Issues: Read, and Metadata: Read.'
+        : 'Sign in with GitHub, or paste a fine-grained token with access to this repository.',
+    };
+  }
+  if (status === 401) {
+    return {
+      message: detail || 'GitHub rejected the access token.',
+      hint: 'Sign in again, or replace the expired or revoked token with a new fine-grained token.',
+    };
+  }
+  if (status === 403) {
+    return {
+      message: detail || 'GitHub denied access to this repository.',
+      hint: 'The token may lack Pull requests or Issues read access, or the organization may require SAML SSO authorization.',
+    };
+  }
+  if (status === 429) {
+    return {
+      message: detail || 'GitHub API rate limit reached.',
+      hint: 'Wait for the rate-limit reset, or sign in to use the authenticated 5,000 requests/hour limit.',
+    };
+  }
+  if (status == null) {
+    return {
+      message: detail || 'Could not reach the RevAudit backend.',
+      hint: 'Check your connection, or try again if the Render service is waking up.',
+    };
+  }
+  return {
+    message: detail || `Unable to load audit data (status ${status}).`,
+    hint: 'Verify that the repository name follows the owner/repo syntax (for example fastapi/fastapi).',
+  };
+}
+
 export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -75,6 +118,8 @@ export default function App() {
   const [currentRepo, setCurrentRepo] = useState('fastapi/fastapi');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [errorHint, setErrorHint] = useState(null);
+  const [privatePrompt, setPrivatePrompt] = useState(null);
   const [auditData, setAuditData] = useState(FALLBACK_AUDIT_DATA['fastapi/fastapi']);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [authUser, setAuthUser] = useState(null);
@@ -129,38 +174,64 @@ export default function App() {
     const parsed = parseRepo(target);
     if (!parsed) {
       setError("Please enter a valid repository format like 'owner/repo' (e.g. 'fastapi/fastapi') or a GitHub URL.");
+      setErrorHint('Use the form owner/repository, or paste a full github.com URL.');
       return;
     }
 
+    const repoChanged = Boolean(currentRepo) && currentRepo.toLowerCase() !== parsed.slug.toLowerCase();
     setLoading(true);
     setError(null);
+    setErrorHint(null);
+    setPrivatePrompt(null);
+    if (repoChanged) setAuditData(null);
     setCurrentRepo(parsed.slug);
+    const hasToken = Boolean(getStoredGitHubToken());
 
     try {
       const liveUrl = apiUrl(`/api/audit?owner=${encodeURIComponent(parsed.owner)}&repo=${encodeURIComponent(parsed.repo)}`);
-      let response = await fetch(liveUrl, {
+      const response = await fetch(liveUrl, {
         method: 'GET',
         headers: getAuthHeaders(),
         credentials: 'include',
       }).catch(() => null);
+      const status = response?.status ?? null;
 
       if (response?.ok) {
         setAuditData(await response.json());
+        setErrorHint(null);
+        setPrivatePrompt(null);
       } else if (FALLBACK_AUDIT_DATA[parsed.slug]) {
         setAuditData(FALLBACK_AUDIT_DATA[parsed.slug]);
+        setErrorHint(null);
+        setPrivatePrompt(null);
       } else {
         const errBody = await response?.json().catch(() => ({}));
-        throw new Error(errBody?.detail || `Unable to load audit data${response ? ` (status ${response.status})` : ''}.`);
+        const described = describeAuditError(status, errBody?.detail, hasToken);
+        setError(described.message);
+        setErrorHint(described.hint);
+        if ([401, 403, 404].includes(status)) {
+          setPrivatePrompt({ slug: parsed.slug, status });
+        }
       }
     } catch (err) {
       if (FALLBACK_AUDIT_DATA[parsed.slug]) {
         setAuditData(FALLBACK_AUDIT_DATA[parsed.slug]);
+        setErrorHint(null);
       } else {
-        setError(err.message || 'Failed to connect to the RevAudit backend. Check repository coordinates or rate limits.');
+        const described = describeAuditError(null, err.message, hasToken);
+        setError(described.message);
+        setErrorHint(described.hint);
       }
     } finally {
       setLoading(false);
     }
+  };
+
+  const handlePrivateTokenConnected = (user) => {
+    if (user) setAuthUser((prev) => ({ ...prev, ...user }));
+    const slug = privatePrompt?.slug || currentRepo;
+    setPrivatePrompt(null);
+    handleRunAudit(slug);
   };
 
   const handleExportPdf = async () => {
@@ -312,22 +383,38 @@ export default function App() {
     ? new URLSearchParams(window.location.search).get('auth_error')
     : null;
   const displayError = error || (authError ? `GitHub sign-in failed: ${authError}` : null);
+  const auditMatchesCurrentRepo = Boolean(
+    auditData && (
+      !auditData.owner || !auditData.repo ||
+      (String(auditData.owner).toLowerCase() === parsedActiveRepo.owner.toLowerCase() &&
+        String(auditData.repo).toLowerCase() === parsedActiveRepo.repo.toLowerCase())
+    )
+  );
 
   // =========================================================================
   // 1. PRODUCT LANDING PAGE VIEW
   // =========================================================================
   if (activeTab === 'home' || activeTab === 'landing') {
     return (
-      <LandingPage
-        onOpenAudit={() => handleNavigate('overview')}
-        onNavigateToMethodology={() => handleNavigate('methodology')}
-        onNavigateToPresentation={() => handleNavigate('presentation')}
-        currentRepo={currentRepo}
-        authUser={authUser}
-        onLogin={handleLogin}
-        onLogout={handleLogout}
-        onTokenLogin={handleTokenLogin}
-      />
+      <>
+        <LandingPage
+          onOpenAudit={() => handleNavigate('overview')}
+          onNavigateToMethodology={() => handleNavigate('methodology')}
+          onNavigateToPresentation={() => handleNavigate('presentation')}
+          currentRepo={currentRepo}
+          authUser={authUser}
+          onLogin={handleLogin}
+          onLogout={handleLogout}
+          onTokenLogin={handleTokenLogin}
+        />
+        {privatePrompt && (
+          <PrivateRepoAccessModal
+            repo={privatePrompt.slug}
+            onClose={() => setPrivatePrompt(null)}
+            onConnected={handlePrivateTokenConnected}
+          />
+        )}
+      </>
     );
   }
 
@@ -336,6 +423,13 @@ export default function App() {
   // =========================================================================
   return (
     <div className="app-shell min-h-screen bg-[#07090e] text-slate-100 flex flex-col md:flex-row font-sans selection:bg-orange-500/30 selection:text-orange-200">
+      {privatePrompt && (
+        <PrivateRepoAccessModal
+          repo={privatePrompt.slug}
+          onClose={() => setPrivatePrompt(null)}
+          onConnected={handlePrivateTokenConnected}
+        />
+      )}
       
       {/* Desktop Left Navigation Sidebar */}
       <div className="no-print hidden md:block">
@@ -423,7 +517,12 @@ export default function App() {
 
               {/* Error Message */}
               {displayError && (
-                <ErrorState error={displayError} onRetry={() => handleRunAudit(currentRepo)} />
+                <ErrorState
+                  error={displayError}
+                  hint={errorHint}
+                  stale={auditMatchesCurrentRepo}
+                  onRetry={() => handleRunAudit(currentRepo)}
+                />
               )}
 
               {/* Keep the dashboard visible while a live refresh is in progress. */}
@@ -434,7 +533,7 @@ export default function App() {
               )}
 
               {/* Main Analytical Dashboard Content */}
-              {auditData && (
+              {auditData && auditMatchesCurrentRepo && (
                 <div className="space-y-6 animate-fade-in">
                   <section className="rounded-lg border border-slate-800 bg-slate-900/70 px-4 py-3 text-xs text-slate-400">
                     {auditData.metadata?.analysis_version !== '2.0.0' && (

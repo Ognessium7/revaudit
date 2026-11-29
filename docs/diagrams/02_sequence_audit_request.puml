@@ -2,39 +2,48 @@
 !theme plain
 autonumber
 skinparam BoxPadding 10
-skinparam ParticipantPadding 15
 
-title Sequence Diagram: Frontend Requesting Repo Audit
+title Sequence Diagram: Frontend Audit Request (v2 Censoring-Aware Payload)
 
-actor "User" as User
-participant "React Frontend\n(Live Demo View)" as Frontend
-participant "FastAPI Engine\n(/api/audit)" as Backend
-participant "Pandas Engine\n(Statistical Model)" as Engine
+actor "User / Review Lead" as User
+participant "React SPA\n(Overview / Role Views)" as Frontend
+participant "FastAPI\n/api/audit" as API
+participant "GitHubClient" as GH
+participant "Statistical Engine" as Engine
+database "PostgreSQL\n(history mirror)" as DB
 
-User -> Frontend : Enter Repo URL / Identifier (e.g., 'fastapi/fastapi')
-User -> Frontend : Click "Run Audit" button
+User -> Frontend : Enter owner/repo and click "Audit"
 activate Frontend
 
-Frontend -> Frontend : Set UI state: isLoading = true\nDisplay loading spinner & disable button
+Frontend -> Frontend : loading = true\nclear previous repository data
+Frontend -> API : GET /api/audit?owner={owner}&repo={repo}&limit=50\nAuthorization: Bearer <user token> (optional)
+activate API
 
-Frontend -> Backend : GET /api/audit?owner={owner}&repo={repo}
-activate Backend
+API -> API : Token precedence\nuser bearer > backend session > GITHUB_TOKEN
+API -> GH : Fetch sample + enrich timelines (diagram 03)
+activate GH
+GH --> API : raw PRs, change details, timelines
+deactivate GH
 
-Backend -> Backend : Validate query parameters (owner, repo)
-Backend -> Engine : Trigger audit analysis pipeline
+API -> Engine : finalize_analysis(records, metadata)
 activate Engine
-
-Engine --> Backend : Return computed payload\n(medians, 90% CI, flagged anomalies)
+Engine --> API : v2 payload\ncohorts, censoring, workload, warnings
 deactivate Engine
 
-Backend --> Frontend : 200 OK JSON Response\n{total_closed_prs, baseline_medians, anomalies: [...]}
-deactivate Backend
+API --> Frontend : 200 OK JSON
+API --> DB : background persist_audit_result(result)
+deactivate API
 
-Frontend -> Frontend : Set UI state: isLoading = false\nStore audit results in component state
-Frontend -> Frontend : Render Baseline Metrics Cards\n(Small, Medium, Large medians)
-Frontend -> Frontend : Render Flagged Anomalies Table\n(PR #, Author, Review Time, CI bounds)
-
-Frontend --> User : Present Interactive Audit Results & Anomaly Badges
+Frontend -> Frontend : Render overview, contributor,\nreviewer, and manager views
+Frontend --> User : Live audit dashboard
 deactivate Frontend
+
+alt HTTP 401 / 403 / 404
+    API --> Frontend : Actionable access error
+    Frontend -> User : PrivateRepoAccessModal\n(fine-grained PAT + help)
+else HTTP 429
+    API --> Frontend : Rate-limit detail
+    Frontend -> User : Wait or sign in for 5,000/hour
+end
 
 @enduml

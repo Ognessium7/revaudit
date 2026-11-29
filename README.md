@@ -33,6 +33,8 @@ results, ethics, and future work:
 - [Formal report — PDF](docs/RevAudit_Formal_Report.pdf)
 - [Formal report — Markdown source](docs/FORMAL_REPORT.md)
 - [Formal report — HTML](docs/FORMAL_REPORT.html)
+- [System guide — PDF](docs/RevAudit_System_Guide.pdf)
+- [Project evolution report — PDF](docs/RevAudit_Evolution_Report.pdf)
 - [10-slide project deck — PowerPoint](docs/RevAudit_10_Slide_Deck.pptx)
 - [10-slide project deck — PDF preview](docs/RevAudit_10_Slide_Deck.pdf)
 
@@ -66,14 +68,23 @@ From the repository root, `./run-dev.sh` starts the supported FastAPI + React
 stack together. Configure `VITE_API_BASE_URL` only when the frontend should use
 a backend other than the local `http://localhost:8000` during development.
 
-### 4. Implementation walkthrough
+### 4. Chrome Extension (Manifest V3 Popup)
+
+A standalone, zero-dependency Chrome extension is available in `extension/` for auditing GitHub repositories directly from your browser:
+
+1. Open `chrome://extensions/` in Chrome, Brave, or Edge.
+2. Toggle on **Developer mode** (top-right).
+3. Click **Load unpacked** (top-left) and select the `extension/` directory.
+4. Open any GitHub repository and click the **RevAudit** icon. Public repositories work without login; GitHub OAuth (public repositories only) or a fine-grained personal access token (selected private repositories) unlocks 5,000 requests/hour. Analysis runs on the RevAudit API, so the censoring-aware model and PostgreSQL persistence are shared with the web dashboard. See [`extension/README.md`](extension/README.md) for details.
+
+### 5. Implementation walkthrough
 
 The step-by-step explanation of what each stage does and why it exists is in
 [`docs/IMPLEMENTATION_GUIDE.md`](docs/IMPLEMENTATION_GUIDE.md). It covers
 OAuth, pagination, review-event ingestion, workload modeling, PDF export,
 configuration, verification, and current limitations.
 
-### 5. API endpoints
+### 6. API endpoints
 
 | Endpoint | Purpose |
 |---|---|
@@ -252,10 +263,11 @@ SQLite.
 
 ## 📊 PlantUML Diagrams
 Located in `docs/diagrams/`:
-1. `01_sequence_oauth.puml`: Contributor logging in via GitHub OAuth.
-2. `02_sequence_audit_request.puml`: Frontend requesting a repo audit from FastAPI.
-3. `03_sequence_github_fetch.puml`: Backend fetching and paginating data from GitHub REST API.
-4. `04_sequence_pandas_baseline.puml`: Pandas engine calculating size-controlled baselines and flagging anomalies.
+1. `01_sequence_oauth.puml`: Supabase-brokered GitHub OAuth with the `read:user` scope.
+2. `02_sequence_audit_request.puml`: Frontend requesting a repo audit and handling private-access errors.
+3. `03_sequence_github_fetch.puml`: Backend fetching, paginating, and enriching GitHub data.
+4. `04_sequence_statistical_baseline.puml`: Censoring-aware statistical engine and cohort baselines.
 5. `05_sequence_pdf_export.puml`: User exporting final flagged analytics to a PDF report.
-6. `06_class_diagram.puml`: Domain entity model (`User`, `Repository`, `PullRequest`, `ReviewEvent`, `StatisticalModel`).
+6. `06_class_diagram.puml`: Domain entity model (`User`, `Repository`, `PullRequest`, `ReviewEvent`, `AuthSession`, `StatisticalModel`).
 7. `07_sequence_reviewer_workload.puml`: Review-event ingestion and reviewer queue workload calculation.
+8. `08_sequence_private_token.puml`: Fine-grained PAT flow for private repositories.

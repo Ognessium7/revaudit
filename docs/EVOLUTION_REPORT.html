@@ -1,0 +1,1078 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Project Evolution</title><style>
+:root{--ink:#111827;--muted:#4b5563;--accent:#c2410c;--rule:#d1d5db;--panel:#f8fafc;--navy:#0b1220}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#fff}
+body{font-family:Georgia,"Times New Roman",serif;font-size:10.6pt;line-height:1.55;color:var(--ink)}
+h1,h2,h3,h4{font-family:"Helvetica Neue",Arial,sans-serif;color:#0f172a;line-height:1.22}
+.content h1{font-size:16pt;margin:0 0 8pt;padding-bottom:4pt;border-bottom:2px solid var(--accent);page-break-before:always;break-before:page}
+.content h2{font-size:11.6pt;margin:14pt 0 4pt;color:#1f2937;page-break-after:avoid}
+h3{font-size:10.8pt;margin:11pt 0 3pt;page-break-after:avoid}
+h4{font-size:10.4pt;margin:11pt 0 3pt}
+p{margin:0 0 7pt;text-align:justify;hyphens:auto}
+ul,ol{margin:0 0 8pt 18pt;padding:0}
+li{margin-bottom:3pt}
+a{color:#1d4ed8;text-decoration:none}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:8.5pt;background:#eef2f7;padding:0 2px;border-radius:3px}
+pre{background:var(--panel);border-left:4px solid var(--accent);padding:8pt 10pt;margin:8pt 0;white-space:pre-wrap;word-break:break-word;page-break-inside:avoid}
+pre code{background:none;padding:0;font-size:8.1pt}
+table{width:100%;border-collapse:collapse;margin:8pt 0 10pt;font-size:8.7pt;page-break-inside:auto}
+thead{display:table-header-group}
+th,td{border:1px solid #cbd5e1;padding:4pt 5pt;vertical-align:top;text-align:left}
+th{background:#172033;color:#fff;font-family:Arial,sans-serif;font-size:8.4pt}
+tr{page-break-inside:avoid}
+tbody tr:nth-child(even) td{background:var(--panel)}
+hr{border:none;border-top:1px solid var(--rule);margin:14pt 0}
+blockquote{margin:10pt 0;padding:8pt 12pt;border-left:4px solid #94a3b8;background:var(--panel);color:#334155}
+img{max-width:100%;border:1px solid #cbd5e1;border-radius:4px;margin:7pt 0;page-break-inside:avoid}
+strong{color:#0f172a}
+.toc{list-style:none;margin:2pt 0 0;padding:0;font-family:Arial,sans-serif;font-size:9.8pt}
+.toc li{display:block;margin:4pt 0;break-inside:avoid;overflow:hidden}
+.toc a{color:#111827;text-decoration:none;flex:0 1 auto}
+.toc .dots{display:none}
+.toc .pg{color:#334155;font-variant-numeric:tabular-nums;font-weight:600;float:right;min-width:18px;text-align:right}
+.cover{page-break-after:always;break-after:page;height:297mm;padding:38mm 22mm 20mm;display:flex;flex-direction:column;background:#fff}
+.cover-logo{width:150mm;max-width:100%;margin-bottom:10mm}
+.cover-logo img{border:none;margin:0}
+.cover .kicker{font-family:Arial,sans-serif;font-size:9pt;letter-spacing:2px;text-transform:uppercase;color:#64748b;margin-top:4mm}
+.cover h1{font-size:27pt;line-height:1.16;margin:10mm 0 4mm;border:none;page-break-before:avoid}
+.cover .subtitle{font-size:13pt;color:#334155;margin-bottom:14mm}
+.cover table{font-size:9.5pt;width:100%;border:none;margin-top:auto}
+.cover td{border:none;border-bottom:1px solid #e2e8f0;padding:5pt 0}
+.cover td:first-child{color:#64748b;width:30%;font-family:Arial,sans-serif;font-size:8.4pt;text-transform:uppercase;letter-spacing:.5px}
+.cover .footer{margin-top:10mm;padding-top:5mm;border-top:2px solid var(--accent);font-family:Arial,sans-serif;font-size:9pt;color:#475569;display:flex;justify-content:space-between}
+</style></head><body>
+<section class="cover">
+  <div class="cover-logo"><img src="../design/rev_audit_logo.png" alt="RevAudit"></div>
+  <div class="kicker">UCS503 Software Engineering Laboratory · Project Report</div>
+  <h1>Project Evolution</h1>
+  <div class="subtitle">From the first prototype to the deployed, least-privilege review audit platform</div>
+  <table>
+    <tr><td>Team</td><td>ArchCoders — Dheeraj Kumar, Vaibhav Goyal, Adityaraj Singh, Sparsh Khandelwal</td></tr><tr><td>Faculty Advisor</td><td>Dr. Sukhpal Singh</td></tr><tr><td>Institution</td><td>Thapar Institute of Engineering and Technology</td></tr><tr><td>Period</td><td>12 September 2026 — 29 November 2026</td></tr><tr><td>Repository</td><td>github.com/adityaraj868/revaudit</td></tr><tr><td>History</td><td>50 commits · 4 implementation phases</td></tr>
+  </table>
+  <div class="footer"><span>RevAudit</span><span>Censoring-aware review effort analysis</span></div>
+</section><main class="content"><h2 id="table-of-contents">Table of Contents</h2><ol class="toc"><li><a href="#executive-summary">Executive Summary</a><span class="dots"></span><span class="pg">2</span></li>
+<li><a href="#project-timeline">Project Timeline</a><span class="dots"></span><span class="pg">3</span></li>
+<li><a href="#architecture-evolution">Architecture Evolution</a><span class="dots"></span><span class="pg">5</span></li>
+<li><a href="#statistical-engine">Statistical Engine</a><span class="dots"></span><span class="pg">7</span></li>
+<li><a href="#authentication-and-access">Authentication and Access</a><span class="dots"></span><span class="pg">9</span></li>
+<li><a href="#backend-implementation">Backend Implementation</a><span class="dots"></span><span class="pg">11</span></li>
+<li><a href="#frontend-implementation">Frontend Implementation</a><span class="dots"></span><span class="pg">13</span></li>
+<li><a href="#browser-extension">Browser Extension</a><span class="dots"></span><span class="pg">14</span></li>
+<li><a href="#deployment-and-operations">Deployment and Operations</a><span class="dots"></span><span class="pg">15</span></li>
+<li><a href="#verification-and-incidents">Verification and Incidents</a><span class="dots"></span><span class="pg">16</span></li>
+<li><a href="#current-state-and-roadmap">Current State and Roadmap</a><span class="dots"></span><span class="pg">17</span></li>
+<li><a href="#appendix-a-commit-timeline">Appendix A — Commit Timeline</a><span class="dots"></span><span class="pg">18</span></li>
+<li><a href="#appendix-b-key-files">Appendix B — Key Files</a><span class="dots"></span><span class="pg">20</span></li>
+<li><a href="#appendix-c-glossary">Appendix C — Glossary</a><span class="dots"></span><span class="pg">21</span></li></ol><h1 id="executive-summary">Executive Summary</h1>
+<p>RevAudit began on 12 September 2026 as a small React/FastAPI prototype for inspecting GitHub pull-request review times. It has since evolved into a deployed, multi-surface audit platform: a React single-page application on GitHub Pages, a FastAPI service on Render, Supabase authentication and PostgreSQL persistence, signed GitHub webhooks, a Manifest V3 browser extension, PDF reporting, and a 43-page formal report.</p>
+<p>The central engineering decision is that RevAudit measures <strong>time to first independent human review</strong>, not time-to-merge. Open PRs, closed-unreviewed PRs, and self-merged PRs remain <strong>right-censored</strong> observations rather than disappearing from the metric. Cohort baselines use Kaplan–Meier medians; uncertainty is bootstrapped; adjusted triage uses Huber regression and a workload-adjusted queue rule. If the data cannot support a median or interval, the interface says so explicitly.</p>
+<p>The final access model is deliberately split:</p>
+<ul>
+<li><strong>Public repositories</strong> work without login at the unauthenticated rate limit, or with Supabase-brokered GitHub OAuth (<code>read:user</code>) at 5,000 requests/hour.</li>
+<li><strong>Private repositories</strong> use a repository-scoped, read-only fine-grained personal access token (PAT). The app never requests the broad <code>repo</code> OAuth scope.</li>
+<li>When a private audit is denied, a guided modal explains how to create a token with only <strong>Pull requests: Read</strong>, <strong>Issues: Read</strong>, and <strong>Metadata: Read</strong>.</li>
+</ul>
+<p>This report records how the project reached that state, the implementation details behind each layer, the incidents that changed the design, and the work that remains.</p>
+<h1 id="project-timeline">Project Timeline</h1>
+<h2 id="phase-0-prototype-and-deployment-1215-september-2026">Phase 0 — Prototype and deployment (12–15 September 2026)</h2>
+<p>The first commits created a React frontend, a FastAPI backend, and a Render deployment blueprint. GitHub Pages was configured early, followed by fixes for the Vite base path, hero video path, PlantUML asset loading, and the UML visual viewer. A collapsible sidebar and homepage navigation turned the first demo into a usable product shell.</p>
+<p>Key commits:</p>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Commit</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-09-12</td>
+<td><code>a84cb01</code></td>
+<td>First commit</td>
+</tr>
+<tr>
+<td>2026-09-12</td>
+<td><code>5a7566e</code></td>
+<td>RevAudit prototype for Team ArchCoders</td>
+</tr>
+<tr>
+<td>2026-09-13</td>
+<td><code>9162bad</code></td>
+<td>GitHub Pages deployment</td>
+</tr>
+<tr>
+<td>2026-09-13</td>
+<td><code>0ad47c0</code></td>
+<td>Render backend blueprint</td>
+</tr>
+<tr>
+<td>2026-09-14</td>
+<td><code>9862eb1</code></td>
+<td>UI/UX improvements</td>
+</tr>
+<tr>
+<td>2026-09-15</td>
+<td><code>255ff6a</code></td>
+<td>UML visual rendering fix</td>
+</tr>
+<tr>
+<td>2026-09-15</td>
+<td><code>c08969f</code></td>
+<td>Collapsible sidebar and homepage navigation</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-1-statistical-engine-and-role-views-30-october-2026">Phase 1 — Statistical engine and role views (30 October 2026)</h2>
+<p>This phase replaced the first review-latency heuristics with a more serious analytical engine and added reviewer/contributor dashboards. It also introduced OAuth, bounded pagination, PDF export, and workload analytics.</p>
+<p>Key commits:</p>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Commit</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-10-30</td>
+<td><code>7a4644b</code></td>
+<td>Reviewer and contributor dashboards</td>
+</tr>
+<tr>
+<td>2026-10-30</td>
+<td><code>d176d67</code></td>
+<td>Review-latency statistical engine upgrade</td>
+</tr>
+<tr>
+<td>2026-10-30</td>
+<td><code>1679564</code></td>
+<td>OAuth, pagination, PDF export, workload analytics</td>
+</tr>
+<tr>
+<td>2026-10-30</td>
+<td><code>c248046</code></td>
+<td>Dashboard lint cleanup</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-2-persistence-webhooks-and-production-auth-1721-november-2026">Phase 2 — Persistence, webhooks, and production auth (17–21 November 2026)</h2>
+<p>The project moved from a stateless demo to a persistent audit system. Phase 2–4 added relational persistence, signed webhook ingestion, a workload-adjusted threshold, role dashboards, and deployment hardening. Supabase became the primary OAuth broker and PostgreSQL provider.</p>
+<p>Key commits:</p>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Commit</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-17</td>
+<td><code>179c2ca</code></td>
+<td>Authentication code added</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>58721f4</code></td>
+<td>Phase 2–4 deployment features</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>e0a9176</code></td>
+<td>Pages deployment on <code>deploy</code> branch</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>7341911</code></td>
+<td>Complete formal project report</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-3-browser-extension-and-presentation-deck-2124-november-2026">Phase 3 — Browser extension and presentation deck (21–24 November 2026)</h2>
+<p>A Manifest V3 extension was added so a reviewer can audit a repository without leaving GitHub. It supports public mode, GitHub OAuth, and later a fine-grained token path. The extension runs audits in the service worker so closing the popup does not cancel them. A 10-slide branded deck was added on 24 November.</p>
+<p>Key commits:</p>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Commit</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-21</td>
+<td><code>0f2a3ce</code></td>
+<td>Chrome extension with GitHub auth</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>5156a10</code></td>
+<td>Public and signed-in modes</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>fae7f33</code></td>
+<td>One-click GitHub OAuth</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>dd15c5d</code></td>
+<td>Background audit state persistence</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>a07d8ab</code></td>
+<td>Extension chapter in formal report</td>
+</tr>
+<tr>
+<td>2026-11-24</td>
+<td><code>cf03148</code></td>
+<td>10-slide project deck</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-4-least-privilege-cors-and-guided-private-access-29-november-2026">Phase 4 — Least privilege, CORS, and guided private access (29 November 2026)</h2>
+<p>The final phase reduced requested GitHub permissions, fixed production CORS, improved error handling, made self-merged PRs visible, and added the private-repository token modal.</p>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Commit</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-29</td>
+<td><code>bcfa3b9</code></td>
+<td>Least-privilege scopes and PAT login</td>
+</tr>
+<tr>
+<td>2026-11-29</td>
+<td><code>bc694af</code></td>
+<td>OAuth reduced to <code>read:user</code></td>
+</tr>
+<tr>
+<td>2026-11-29</td>
+<td><code>d6a611c</code></td>
+<td>Token permissions trimmed to PR/Issues/Metadata read</td>
+</tr>
+<tr>
+<td>2026-11-29</td>
+<td><code>8a9967b</code></td>
+<td>Production Pages origin allowed in CORS</td>
+</tr>
+<tr>
+<td>2026-11-29</td>
+<td><code>f08e9dc</code></td>
+<td>Merged-without-review visibility</td>
+</tr>
+</tbody>
+</table>
+<p>The current working tree adds three further changes: a guided <strong>Private repository access</strong> modal, refreshed UML diagrams (including a dedicated PAT sequence), and updated methodology and presentation content. Those are described in the following sections.</p>
+<h1 id="architecture-evolution">Architecture Evolution</h1>
+<h2 id="from-prototype-to-platform">From prototype to platform</h2>
+<p>The original shape was a simple React dashboard calling a FastAPI process that used Pandas to calculate medians. The final shape is a shared audit API used by four clients:</p>
+<ol>
+<li>The <strong>React SPA</strong> on GitHub Pages.</li>
+<li>The <strong>browser extension</strong> popup.</li>
+<li><strong>GitHub webhooks</strong> for closed-PR ingestion.</li>
+<li>The <strong>PDF report builder</strong>.</li>
+</ol>
+<pre><code class="language-text">React SPA (GitHub Pages) ─┐
+Browser extension (MV3)  ─┼──► FastAPI /api/audit ──► GitHub REST API
+GitHub webhooks          ─┘             │
+                                        ├──► PostgreSQL (history mirror)
+                                        ├──► ReportLab (PDF)
+                                        └──► statistical engine
+Supabase Auth + Postgres ───────────────┘
+</code></pre>
+<h2 id="deployment-topology">Deployment topology</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Final implementation</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Frontend</td>
+<td>React 19 + Vite + Tailwind, GitHub Pages, HashRouter</td>
+<td>Overview, contributor, reviewer, manager, methodology, presentation</td>
+</tr>
+<tr>
+<td>API</td>
+<td>FastAPI on Render</td>
+<td>Audit, history, webhooks, OAuth exchange, PDF</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td>Supabase Auth</td>
+<td>GitHub OAuth broker, provider token, user identity</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>Supabase/PostgreSQL via SQLAlchemy</td>
+<td>Users, repositories, PRs, reviews, auth sessions, audit mirror</td>
+</tr>
+<tr>
+<td>Data source</td>
+<td>GitHub REST API v3</td>
+<td>PRs, change details, issue timelines</td>
+</tr>
+<tr>
+<td>Extension</td>
+<td>Chrome/Edge Manifest V3</td>
+<td>Toolbar audits with persisted service-worker state</td>
+</tr>
+<tr>
+<td>Reports</td>
+<td>ReportLab + browser print CSS</td>
+<td>Downloadable and print-ready audit reports</td>
+</tr>
+</tbody>
+</table>
+<h2 id="frontend-routing">Frontend routing</h2>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>View</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>#/</code></td>
+<td>Product landing page</td>
+</tr>
+<tr>
+<td><code>#/overview</code></td>
+<td>Repository overview and live audit metrics</td>
+</tr>
+<tr>
+<td><code>#/reviewer</code></td>
+<td>Reviewer triage queue</td>
+</tr>
+<tr>
+<td><code>#/contributor</code></td>
+<td>Contributor history, active PRs, Complexity Coach</td>
+</tr>
+<tr>
+<td><code>#/manager</code></td>
+<td>Cohort matrix and print-ready report</td>
+</tr>
+<tr>
+<td><code>#/analysis</code>, <code>#/patterns</code>, <code>#/methodology</code>, <code>#/presentation</code>, <code>#/ethics</code></td>
+<td>Research, patterns, methodology/UML, deck, safeguards</td>
+</tr>
+</tbody>
+</table>
+<h1 id="statistical-engine">Statistical Engine</h1>
+<h2 id="what-changed">What changed</h2>
+<p>The early engine used a fixed sample of closed PRs, filtered to merged records, grouped by <strong>PR body length</strong>, and used a 90% normal-approximation interval. That design dropped unmerged and unreviewed work and used a weak size proxy.</p>
+<p>The v2 engine differs in every important respect:</p>
+<table>
+<thead>
+<tr>
+<th>Early prototype</th>
+<th>Final engine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Closed/merged PRs only</td>
+<td>Open, merged, and closed-unmerged PRs</td>
+</tr>
+<tr>
+<td>Body-length cohorts</td>
+<td>Changed lines + changed files cohorts</td>
+</tr>
+<tr>
+<td>Complete-case average/median</td>
+<td>Kaplan–Meier median with right-censoring</td>
+</tr>
+<tr>
+<td>Normal-approximation “mock” CI</td>
+<td>Percentile bootstrap 95% interval when supported</td>
+</tr>
+<tr>
+<td>Fixed 1.5× multiplier</td>
+<td>Huber residuals + workload-adjusted threshold</td>
+</tr>
+<tr>
+<td>No minimum support</td>
+<td>Explicit <code>insufficient_data</code> / <code>median_not_reached</code> states</td>
+</tr>
+</tbody>
+</table>
+<h2 id="record-construction">Record construction</h2>
+<p>For each sampled PR, the backend builds a record from the PR list payload, the PR detail endpoint, and the issue timeline:</p>
+<ul>
+<li><code>eligible_at</code> is the creation time, or the first <code>ready_for_review</code> event for drafts.</li>
+<li>The event is the first <strong>independent</strong> human review: the reviewer must not be the author and must not be a bot.</li>
+<li>If no review exists, the observation is right-censored at merge, close, or audit time.</li>
+<li>The cohort is assigned from <code>additions + deletions</code> and <code>changed_files</code>:</li>
+<li>Small: ≤100 changed lines and ≤5 files.</li>
+<li>Medium: ≤1,000 lines and ≤20 files.</li>
+<li>Large: above either cutoff.</li>
+<li>Unknown: missing change metadata.</li>
+</ul>
+<p>Self-merges matter here. Merging is not a review event. A PR authored and merged by the same person without a formal review remains censored. The contributor dashboard labels these PRs <strong>Merged without review</strong> rather than <strong>Awaiting review</strong>.</p>
+<h2 id="estimation-and-triage">Estimation and triage</h2>
+<ul>
+<li><strong>Kaplan–Meier median:</strong> reported only when the survival curve reaches 0.5.</li>
+<li><strong>Bootstrap interval:</strong> 500 resamples, reported only when cohort size and event count are sufficient.</li>
+<li><strong>Huber regression:</strong> models log first-review latency with change churn, file count, first-time contributor status, and recent reviewer activity; adjusted scores require at least 25 observed first reviews.</li>
+<li><strong>Workload rule:</strong> <code>Dynamic_Threshold = 1.5 + 0.15 × active_prs_in_queue</code>.</li>
+<li><strong>Data quality:</strong> warnings for censoring, timeline coverage, bot exclusion, partial enrichment, and insufficient support.</li>
+</ul>
+<p>The UI deliberately distinguishes:</p>
+<ul>
+<li><code>estimated</code> — a median or interval is supported.</li>
+<li><code>median_not_reached</code> — fewer than half the cohort has an observed event.</li>
+<li><code>insufficient_data</code> — adjusted scoring or an interval cannot be computed.</li>
+</ul>
+<p>This is the correct behaviour for a review queue. A 50-PR sample with only 3 observed reviews should not produce a confident median; it should explain why.</p>
+<h1 id="authentication-and-access">Authentication and Access</h1>
+<h2 id="oauth-scopes">OAuth scopes</h2>
+<p>The first implementation requested the broad <code>repo</code> scope so OAuth could read private repositories. That scope grants <strong>read/write access to every private repository</strong> the user can access. GitHub OAuth Apps do not offer a read-only private-repository scope.</p>
+<p>The final model:</p>
+<table>
+<thead>
+<tr>
+<th>Purpose</th>
+<th>Mechanism</th>
+<th>Scope/permissions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identity and public reads</td>
+<td>Supabase-brokered GitHub OAuth</td>
+<td><code>read:user</code> (Supabase adds <code>user:email</code>)</td>
+</tr>
+<tr>
+<td>Private repositories</td>
+<td>Fine-grained personal access token</td>
+<td>Pull requests: Read, Issues: Read, Metadata: Read on selected repositories</td>
+</tr>
+<tr>
+<td>Server-side public fallback</td>
+<td>Render <code>GITHUB_TOKEN</code></td>
+<td>Public read token</td>
+</tr>
+</tbody>
+</table>
+<p>The live authorization URL was verified to request only:</p>
+<pre><code class="language-text">user:email read:user
+</code></pre>
+<p>No <code>repo</code> or <code>public_repo</code> scope is requested. Public repository reads need no repository scope; authentication raises the rate limit from 60 to 5,000 requests/hour.</p>
+<h2 id="private-repository-modal">Private-repository modal</h2>
+<p>A 401, 403, or 404 during an audit can mean a private repository, a missing token, or a token without repository access. The app now opens a guided modal rather than showing a generic owner/repo tip.</p>
+<p>The modal explains:</p>
+<ol>
+<li>Create a fine-grained token at GitHub token settings.</li>
+<li>Choose <strong>Only select repositories</strong> and select the repository being audited.</li>
+<li>Grant <strong>Pull requests: Read</strong>, <strong>Issues: Read</strong>, and <strong>Metadata: Read</strong>.</li>
+<li>Paste the token and click <strong>Connect and retry</strong>.</li>
+</ol>
+<p>The frontend verifies the token through <code>GET /api/auth/me</code>, stores it only in browser storage, attaches it as a Bearer token on the retry, and never writes it to the database. If the token is invalid or lacks access, the modal stays open with a specific explanation.</p>
+<h2 id="token-precedence">Token precedence</h2>
+<p>The audit endpoint uses the first available token:</p>
+<pre><code class="language-text">user bearer token  &gt;  backend session token  &gt;  server GITHUB_TOKEN
+</code></pre>
+<p>A signed-in user therefore overrides the server token for that request. User tokens are not persisted server-side.</p>
+<h2 id="cors-and-deployment">CORS and deployment</h2>
+<p>The browser sends credentialed requests from <code>https://adityaraj868.github.io</code> to Render. The backend now allows that origin explicitly, in addition to <code>FRONTEND_URL</code>, localhost, and the extension origin pattern. Without this, the browser silently falls back to sample data even though login appears to succeed. This was one of the most important production fixes.</p>
+<h1 id="backend-implementation">Backend Implementation</h1>
+<h2 id="api-surface">API surface</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/audit</code></td>
+<td>Censoring-aware audit for one repository</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/history</code></td>
+<td>Persisted PR and review mirror</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/webhook/github</code></td>
+<td>Signed <code>pull_request.closed</code> ingestion</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/github/oauth/exchange</code></td>
+<td>Extension OAuth code exchange</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/reports/pdf</code></td>
+<td>Portable PDF report</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/auth/me</code></td>
+<td>Identity check for OAuth/PAT</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/auth/github/login</code></td>
+<td>Optional backend OAuth fallback</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/auth/github/callback</code></td>
+<td>Optional backend OAuth callback</td>
+</tr>
+</tbody>
+</table>
+<h2 id="ingestion">Ingestion</h2>
+<ul>
+<li>The PR list uses <code>state=all</code>, <code>sort=created</code>, <code>direction=desc</code>, and <code>per_page=100</code>, following GitHub <code>Link</code> headers up to the requested sample limit.</li>
+<li>The default sample is 50 PRs; the maximum is 200.</li>
+<li>Each PR is enriched with change details and issue-timeline events (<code>reviewed</code>, <code>review_requested</code>, <code>commented</code>, <code>ready_for_review</code>).</li>
+<li>Enrichment is batched and parallelized, with per-PR warnings when detail or timeline data is unavailable.</li>
+<li>Authentication increases the limit from 60 to 5,000 requests/hour; unauthenticated samples are capped at 25 PRs.</li>
+</ul>
+<h2 id="error-handling">Error handling</h2>
+<p>The backend returns actionable details:</p>
+<ul>
+<li><strong>404:</strong> repository not found, private, or inaccessible to the token.</li>
+<li><strong>401:</strong> token rejected; sign in again or replace it.</li>
+<li><strong>403:</strong> missing permissions or organization SAML SSO authorization.</li>
+<li><strong>429:</strong> rate limit reached, with reset timestamp.</li>
+</ul>
+<p>The frontend maps these to specific hints and opens the private-token modal for 401/403/404.</p>
+<h2 id="persistence">Persistence</h2>
+<p>SQLAlchemy stores:</p>
+<ul>
+<li><code>repositories</code></li>
+<li><code>users</code></li>
+<li><code>pull_requests</code></li>
+<li><code>review_events</code></li>
+<li><code>auth_sessions</code></li>
+</ul>
+<p>Audits are mirrored after the HTTP response through a background task. Upserts are idempotent, and the history endpoint returns stored PRs and review events.</p>
+<h2 id="report-generation">Report generation</h2>
+<p><code>POST /api/reports/pdf</code> accepts the current audit payload and optional bearer token, builds a ReportLab document, and returns a binary download. It preserves baselines, workload summary, and anomalies. The manager view also has a browser print stylesheet for a native PDF path.</p>
+<h1 id="frontend-implementation">Frontend Implementation</h1>
+<h2 id="views">Views</h2>
+<ul>
+<li><strong>Overview:</strong> sample size, open/closed/merged counts, observed/censored first reviews, cohort medians, charts, workload.</li>
+<li><strong>Contributor:</strong> username filter, active PRs, first-review latency, triage signals, Complexity Coach, merged-without-review card.</li>
+<li><strong>Reviewer:</strong> triage queue ordered by cohort and age, with workload context.</li>
+<li><strong>Manager:</strong> cohort matrix, adjusted signals, workload coverage, print/PDF.</li>
+<li><strong>Methodology &amp; UML:</strong> seven-stage explanation plus eight current diagrams.</li>
+<li><strong>Presentation:</strong> eight-slide academic deck with speaker notes.</li>
+</ul>
+<h2 id="error-and-state-behaviour">Error and state behaviour</h2>
+<p>A new audit clears the previous repository's data when the target changes, so stale metrics cannot appear under a new repository header. If a same-repository refresh fails, the error banner notes that the dashboard is from the previous successful audit. The private-access modal is available from both the landing page and the workspace.</p>
+<h2 id="contributor-dashboard">Contributor dashboard</h2>
+<p>The merged-without-review card and table label were added after observing a real case where a contributor self-merged both PRs. The dashboard previously showed “Waiting / unavailable” without explaining why. It now shows:</p>
+<ul>
+<li>PRs in sample</li>
+<li>Median first-review latency</li>
+<li><strong>Merged without review</strong></li>
+<li>Triage signals</li>
+</ul>
+<p>and a note explaining that merging is not a review and those PRs remain censored.</p>
+<h1 id="browser-extension">Browser Extension</h1>
+<p>The Manifest V3 extension is a thin client over the same <code>/api/audit</code> endpoint.</p>
+<ul>
+<li><strong>Public mode:</strong> no login; public repositories at the unauthenticated budget.</li>
+<li><strong>OAuth:</strong> <code>read:user</code> via <code>chrome.identity</code>; the background worker exchanges the code through <code>POST /api/github/oauth/exchange</code>.</li>
+<li><strong>Fine-grained token:</strong> repository-scoped private access.</li>
+<li><strong>Persisted state:</strong> audits run in the service worker and restore loading, done, or error state when the popup reopens.</li>
+<li><strong>One repository field:</strong> paste a link or use the current tab, with inline validation.</li>
+<li><strong>Branding:</strong> fixed extension key, RevAudit logo, stable ID, popup UI.</li>
+</ul>
+<h1 id="deployment-and-operations">Deployment and Operations</h1>
+<h2 id="services">Services</h2>
+<ul>
+<li><strong>GitHub Pages:</strong> production frontend at <code>https://adityaraj868.github.io/revaudit/</code>, built from the <code>deploy</code> branch.</li>
+<li><strong>Render:</strong> FastAPI service <code>revaudit-backend</code>.</li>
+<li><strong>Supabase:</strong> project <code>lrusoisispsqutkiaqrv</code>, auth and PostgreSQL.</li>
+<li><strong>GitHub OAuth App:</strong> owned by <code>ArchCoders7</code>, client ID <code>Ov23liJmnjUhTCVjcHR8</code>.</li>
+</ul>
+<h2 id="required-configuration">Required configuration</h2>
+<ul>
+<li>Supabase Site URL: <code>https://adityaraj868.github.io/revaudit/</code></li>
+<li>Supabase redirect URLs: production and localhost <code>/revaudit/**</code></li>
+<li>GitHub OAuth callback: <code>https://lrusoisispsqutkiaqrv.supabase.co/auth/v1/callback</code></li>
+<li>Extension callback: <code>https://iomendeapkpepmlapflpdjnogjapccff.chromiumapp.org/</code></li>
+<li>Render <code>FRONTEND_URL</code>: <code>https://adityaraj868.github.io/revaudit</code></li>
+<li>Render <code>COOKIE_SECURE=true</code></li>
+<li>Render <code>GITHUB_OAUTH_SCOPE=read:user user:email</code></li>
+</ul>
+<h1 id="verification-and-incidents">Verification and Incidents</h1>
+<h2 id="verification">Verification</h2>
+<ul>
+<li>25 backend tests pass.</li>
+<li>Frontend production build and lint pass.</li>
+<li>Extension JavaScript syntax checks pass.</li>
+<li>Live OAuth authorization requests were inspected and request only <code>user:email read:user</code>.</li>
+<li>Live public audits, PDF generation, CORS, extension origin, and token precedence were checked.</li>
+<li>The private-token modal was tested with a mocked 404/401 flow and a successful retry.</li>
+<li>The contributor dashboard was tested with mock merged-without-review PRs.</li>
+</ul>
+<h2 id="incidents-that-changed-the-design">Incidents that changed the design</h2>
+<table>
+<thead>
+<tr>
+<th>Incident</th>
+<th>Root cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Login landed on <code>localhost:3000</code></td>
+<td>Supabase Site URL pointed at a dead local origin</td>
+<td>Correct Site URL and allowlist</td>
+</tr>
+<tr>
+<td>Audit fell back to sample data</td>
+<td>Backend CORS rejected the Pages origin</td>
+<td>Explicit Pages origin in CORS</td>
+</tr>
+<tr>
+<td>Generic “repository not found” on private audit</td>
+<td>GitHub 404 conflates private, missing, and unauthorized</td>
+<td>Actionable 404 + private-token modal</td>
+</tr>
+<tr>
+<td>Median cards showed “not working”</td>
+<td>Fewer than 50% of PRs had observed reviews</td>
+<td>Explicit <code>median_not_reached</code> semantics and explanation</td>
+</tr>
+<tr>
+<td>Contributor dashboard looked empty</td>
+<td>Self-merged PRs were censored with no explanation</td>
+<td>Merged-without-review card and label</td>
+</tr>
+<tr>
+<td>OAuth asked for broad <code>repo</code></td>
+<td>Private access was routed through OAuth</td>
+<td><code>read:user</code> OAuth + fine-grained PAT</td>
+</tr>
+</tbody>
+</table>
+<h1 id="current-state-and-roadmap">Current State and Roadmap</h1>
+<h2 id="delivered">Delivered</h2>
+<ul>
+<li>Deployed React SPA, FastAPI API, Supabase auth/Postgres, extension, webhooks, and PDF reporting.</li>
+<li>Censoring-aware v2 statistical engine with uncertainty and support limits.</li>
+<li>Least-privilege access: <code>read:user</code> OAuth and repository-scoped PATs.</li>
+<li>Guided private-repository modal.</li>
+<li>Contributor, reviewer, and manager views.</li>
+<li>Eight current UML diagrams and updated methodology/presentation content.</li>
+<li>Formal report, implementation guide, 10-slide deck, and this evolution report.</li>
+</ul>
+<h2 id="known-limitations">Known limitations</h2>
+<ul>
+<li>Private OAuth is not read-only; private access requires a PAT or a future GitHub App.</li>
+<li>Role routes are authenticated but not fully role-authorized.</li>
+<li>Reviewer workload is reconstructed from the sampled queue, not GitHub’s private assignment state.</li>
+<li>No GitHub App installation tokens yet.</li>
+<li>No automatic webhook retry queue.</li>
+<li>No database migration framework; schema changes use additive <code>ensure_schema</code>.</li>
+</ul>
+<h2 id="next-steps">Next steps</h2>
+<ol>
+<li><strong>GitHub App</strong> for one-click private-repository access with read-only permissions.</li>
+<li><strong>Chrome Web Store</strong> publication and managed extension deployment.</li>
+<li><strong>Async audit jobs</strong> for very large repositories.</li>
+<li><strong>True RBAC</strong> with organization and repository roles.</li>
+<li><strong>Retention and deletion controls</strong> for private data.</li>
+</ol>
+<h1 id="appendix-a-commit-timeline">Appendix A — Commit Timeline</h1>
+<p>The project has 50 commits. The table below lists every commit from the first prototype to the final least-privilege work.</p>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Commit</th>
+<th>Subject</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-09-12</td>
+<td><code>a84cb01</code></td>
+<td>first commit</td>
+</tr>
+<tr>
+<td>2026-09-12</td>
+<td><code>6404641</code></td>
+<td>First draft</td>
+</tr>
+<tr>
+<td>2026-09-12</td>
+<td><code>6695621</code></td>
+<td>Add project</td>
+</tr>
+<tr>
+<td>2026-09-12</td>
+<td><code>5a7566e</code></td>
+<td>Add .gitignore and finalize RevAudit prototype for Team ArchCoders</td>
+</tr>
+<tr>
+<td>2026-09-12</td>
+<td><code>9844752</code></td>
+<td>Add modern top navigation bar and Home landing page</td>
+</tr>
+<tr>
+<td>2026-09-12</td>
+<td><code>8916f1a</code></td>
+<td>Streamline frontend</td>
+</tr>
+<tr>
+<td>2026-09-13</td>
+<td><code>9162bad</code></td>
+<td>Setup GitHub Pages deployment</td>
+</tr>
+<tr>
+<td>2026-09-13</td>
+<td><code>0ad47c0</code></td>
+<td>Add render.yaml for backend deployment</td>
+</tr>
+<tr>
+<td>2026-09-13</td>
+<td><code>7d69766</code></td>
+<td>Point frontend to live Render backend</td>
+</tr>
+<tr>
+<td>2026-09-14</td>
+<td><code>9862eb1</code></td>
+<td>Improved UI/UX</td>
+</tr>
+<tr>
+<td>2026-09-14</td>
+<td><code>f2f3746</code></td>
+<td>Add RevAudit logo asset</td>
+</tr>
+<tr>
+<td>2026-09-14</td>
+<td><code>29a5491</code></td>
+<td>Add hero background video</td>
+</tr>
+<tr>
+<td>2026-09-14</td>
+<td><code>a3668af</code></td>
+<td>Fix hero video path</td>
+</tr>
+<tr>
+<td>2026-09-15</td>
+<td><code>573a14d</code></td>
+<td>Fix Vite base path</td>
+</tr>
+<tr>
+<td>2026-09-15</td>
+<td><code>12c56c7</code></td>
+<td>Fix UML diagram paths</td>
+</tr>
+<tr>
+<td>2026-09-15</td>
+<td><code>255ff6a</code></td>
+<td>Fix UML visual rendering</td>
+</tr>
+<tr>
+<td>2026-09-15</td>
+<td><code>b55650f</code></td>
+<td>Fix PlantUML source loading</td>
+</tr>
+<tr>
+<td>2026-09-15</td>
+<td><code>c08969f</code></td>
+<td>Add collapsible sidebar and homepage navigation</td>
+</tr>
+<tr>
+<td>2026-09-15</td>
+<td><code>8a5ec5b</code></td>
+<td>Edited teammates name</td>
+</tr>
+<tr>
+<td>2026-10-30</td>
+<td><code>7a4644b</code></td>
+<td>Add reviewer and contributor dashboards</td>
+</tr>
+<tr>
+<td>2026-10-30</td>
+<td><code>d176d67</code></td>
+<td>Upgrade review latency statistical engine</td>
+</tr>
+<tr>
+<td>2026-10-30</td>
+<td><code>1679564</code></td>
+<td>Implement OAuth, pagination, PDF export, workload analytics</td>
+</tr>
+<tr>
+<td>2026-10-30</td>
+<td><code>c248046</code></td>
+<td>Clean up merged dashboard lint warnings</td>
+</tr>
+<tr>
+<td>2026-10-30</td>
+<td><code>6244e94</code></td>
+<td>Merge <code>origin/vaibhav</code></td>
+</tr>
+<tr>
+<td>2026-11-17</td>
+<td><code>179c2ca</code></td>
+<td>Authentication code added</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>58721f4</code></td>
+<td>Add Phase 2-4 deployment features</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>e0a9176</code></td>
+<td>Point Pages deploy at <code>deploy</code> branch</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>7341911</code></td>
+<td>Add complete formal project report</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>0f2a3ce</code></td>
+<td>Add RevAudit Chrome extension</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>5156a10</code></td>
+<td>Add public and signed-in modes</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>53a6402</code></td>
+<td>Point extension at censoring-aware API</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>bf913cc</code></td>
+<td>Document server token and user-token precedence</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>597c42c</code></td>
+<td>Clarify token precedence in results metadata</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>fae7f33</code></td>
+<td>Replace device flow with one-click OAuth</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>a059921</code></td>
+<td>Apply brand logo across extension and web</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>0354310</code></td>
+<td>Bump extension to 1.3.1</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>38d3fad</code></td>
+<td>Show OAuth cancellation feedback</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>3262aea</code></td>
+<td>Replace repository alerts with inline errors</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>cddbc1c</code></td>
+<td>Use a single repository link field</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>dd15c5d</code></td>
+<td>Persist audits and restore state</td>
+</tr>
+<tr>
+<td>2026-11-21</td>
+<td><code>a07d8ab</code></td>
+<td>Add extension chapter to formal report</td>
+</tr>
+<tr>
+<td>2026-11-24</td>
+<td><code>cf03148</code></td>
+<td>Add 10-slide project deck</td>
+</tr>
+<tr>
+<td>2026-11-29</td>
+<td><code>bcfa3b9</code></td>
+<td>Use least-privilege scopes and PAT access</td>
+</tr>
+<tr>
+<td>2026-11-29</td>
+<td><code>5c72cab</code></td>
+<td>Update deck for least-privilege access</td>
+</tr>
+<tr>
+<td>2026-11-29</td>
+<td><code>bc694af</code></td>
+<td>Reduce OAuth to <code>read:user</code></td>
+</tr>
+<tr>
+<td>2026-11-29</td>
+<td><code>eb20407</code></td>
+<td>Clarify verified scope in report</td>
+</tr>
+<tr>
+<td>2026-11-29</td>
+<td><code>d6a611c</code></td>
+<td>Trim token to read-only audit permissions</td>
+</tr>
+<tr>
+<td>2026-11-29</td>
+<td><code>8337aa7</code></td>
+<td>Remove broad-scope defaults and diagram labels</td>
+</tr>
+<tr>
+<td>2026-11-29</td>
+<td><code>8a9967b</code></td>
+<td>Allow Pages origin in backend CORS</td>
+</tr>
+<tr>
+<td>2026-11-29</td>
+<td><code>f08e9dc</code></td>
+<td>Show merged-without-review PRs</td>
+</tr>
+</tbody>
+</table>
+<h1 id="appendix-b-key-files">Appendix B — Key Files</h1>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Files</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>API</td>
+<td><code>backend/main.py</code>, <code>backend/statistical_engine.py</code>, <code>backend/github_client.py</code></td>
+</tr>
+<tr>
+<td>Persistence</td>
+<td><code>backend/models.py</code>, <code>backend/persistence.py</code>, <code>backend/database.py</code></td>
+</tr>
+<tr>
+<td>Auth</td>
+<td><code>backend/auth.py</code>, <code>backend/main.py</code>, <code>frontend/src/lib/supabase.js</code></td>
+</tr>
+<tr>
+<td>Reports</td>
+<td><code>backend/reporting.py</code>, <code>backend/main.py</code></td>
+</tr>
+<tr>
+<td>Webhooks</td>
+<td><code>backend/webhooks.py</code></td>
+</tr>
+<tr>
+<td>Frontend shell</td>
+<td><code>frontend/src/App.jsx</code>, <code>frontend/src/components/</code></td>
+</tr>
+<tr>
+<td>Role views</td>
+<td><code>ContributorDashboard.jsx</code>, <code>ReviewerDashboard.jsx</code>, <code>ManagerDashboard.jsx</code></td>
+</tr>
+<tr>
+<td>Private access</td>
+<td><code>PrivateRepoAccessModal.jsx</code>, <code>LandingPage.jsx</code>, <code>lib/api.js</code></td>
+</tr>
+<tr>
+<td>Extension</td>
+<td><code>extension/manifest.json</code>, <code>background.js</code>, <code>popup.html</code>, <code>popup.js</code></td>
+</tr>
+<tr>
+<td>DIagrams</td>
+<td><code>docs/diagrams/*.puml</code>, <code>frontend/src/data/diagramsData.js</code></td>
+</tr>
+<tr>
+<td>Presentation</td>
+<td><code>frontend/src/data/presentationData.js</code>, <code>docs/PRESENTATION_CONTENT.md</code></td>
+</tr>
+<tr>
+<td>Deployment</td>
+<td><code>.github/workflows/deploy-frontend.yml</code>, <code>render.yaml</code></td>
+</tr>
+</tbody>
+</table>
+<h1 id="appendix-c-glossary">Appendix C — Glossary</h1>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Censoring</strong></td>
+<td>An observation whose event has not occurred by the audit time or terminal state</td>
+</tr>
+<tr>
+<td><strong>First independent review</strong></td>
+<td>A non-bot review by someone other than the PR author</td>
+</tr>
+<tr>
+<td><strong>KM median</strong></td>
+<td>Kaplan–Meier estimate of the time by which 50% of a cohort has been reviewed</td>
+</tr>
+<tr>
+<td><strong>Bootstrap CI</strong></td>
+<td>Percentile interval from resampling the observed records</td>
+</tr>
+<tr>
+<td><strong>Huber regression</strong></td>
+<td>Robust regression less sensitive to outliers than ordinary least squares</td>
+</tr>
+<tr>
+<td><strong>Workload rule</strong></td>
+<td><code>1.5 + 0.15 × active review queue</code></td>
+</tr>
+<tr>
+<td><strong>PAT</strong></td>
+<td>GitHub personal access token; fine-grained tokens can be repository-scoped</td>
+</tr>
+<tr>
+<td><strong>MV3</strong></td>
+<td>Chrome Manifest V3 extension platform</td>
+</tr>
+<tr>
+<td><strong>Provider token</strong></td>
+<td>GitHub access token obtained through OAuth</td>
+</tr>
+<tr>
+<td><strong>RSC</strong></td>
+<td>Not used in this project; included only to avoid confusion with role-based access control</td>
+</tr>
+</tbody>
+</table>
+<p><em>End of report.</em></p></main></body></html>

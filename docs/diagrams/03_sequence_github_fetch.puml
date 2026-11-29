@@ -2,39 +2,43 @@
 !theme plain
 autonumber
 skinparam BoxPadding 10
-skinparam ParticipantPadding 15
 
-title Sequence Diagram: Backend Fetching & Paginating Data from GitHub API
+title Sequence Diagram: Backend Ingestion & Pagination from GitHub
 
-participant "FastAPI Service\n(RevAudit Backend)" as Backend
-participant "Requests Client\n(HTTP Session)" as Client
-participant "GitHub REST API v3\n(/repos/{owner}/{repo}/pulls)" as GitHub
+participant "FastAPI\n(/api/audit)" as API
+participant "GitHubClient" as Client
+participant "GitHub REST API v3" as GitHub
 
-Backend -> Client : list_closed_pull_requests(owner, repo, state='closed')
+API -> Client : _audit(owner, repo, limit)
 activate Client
 
-loop Pagination Loop (until sync timestamp, max pages, or no 'next' link)
-    Client -> GitHub : GET /repos/{owner}/{repo}/pulls?state=closed&per_page=100&page={n}\nHeaders: OAuth token, Accept, User-Agent
-    activate GitHub
+Client -> GitHub : GET /repos/{owner}/{repo}/pulls?state=all\n&sort=created&direction=desc&per_page=100&page={n}\nAuthorization: Bearer <user or server token>
+activate GitHub
 
-    alt HTTP 200 OK (Success)
-        GitHub --> Client : 200 OK [PR_1, PR_2, ..., PR_k]\nHeader: Link: <...page=n+1>; rel="next", X-RateLimit-Remaining: 58
-        Client -> Client : Append page items to aggregated_prs list
-    else HTTP 404 Not Found (Invalid Repo)
-        GitHub --> Client : 404 Not Found {"message": "Not Found"}
-        Client --> Backend : Raise HTTPException(404, "Repository not found")
-    else HTTP 403 Forbidden (Rate Limit Exceeded)
-        GitHub --> Client : 403 Forbidden {"message": "API rate limit exceeded"}
-        Client --> Backend : Raise HTTPException(403, "GitHub API rate limit exceeded")
+loop Link-header pagination until sample limit
+    alt HTTP 200 OK
+        GitHub --> Client : PR page + Link: rel="next"\nX-RateLimit-Remaining
+        Client -> Client : Append page to sample
+    else HTTP 401 Unauthorized
+        GitHub --> Client : 401 Unauthorized
+        Client --> API : Token rejected; sign in again
+    else HTTP 404 Not Found
+        GitHub --> Client : 404 Not Found
+        Client --> API : Not found, private, or token lacks access
+    else HTTP 403 / 429 rate limited
+        GitHub --> Client : 403 / 429 + reset headers
+        Client --> API : Rate-limit detail with reset time
     end
-    deactivate GitHub
+end
+deactivate GitHub
+
+loop For each sampled PR (batched, parallel)
+    Client -> GitHub : GET /repos/{owner}/{repo}/pulls/{number}\n(additions, deletions, changed_files)
+    Client -> GitHub : GET /repos/{owner}/{repo}/issues/{number}/timeline\n(reviewed, review_requested, commented, ready_for_review)
+    GitHub --> Client : PR detail + timeline events
 end
 
-Client --> Backend : Return aggregated PR JSON payload (bounded page limit)
+Client --> API : Enriched records + enrichment warnings
 deactivate Client
-
-Backend -> Backend : Hand off raw PR list to Pandas Data Cleaning Engine
-Backend -> GitHub : GET /pulls/{number}/reviews for merged PRs
-GitHub --> Backend : Review events and reviewer timestamps
 
 @enduml

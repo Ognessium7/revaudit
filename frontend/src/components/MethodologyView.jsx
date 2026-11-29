@@ -32,7 +32,7 @@ export default function MethodologyView() {
           <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 font-mono text-[11px] space-y-1">
             <span className="text-blue-400 font-semibold block">// API Client Parameter Spec</span>
             <div>Endpoint: <span className="text-slate-200">https://api.github.com/repos/:owner/:repo/pulls</span></div>
-            <div>Headers: <span className="text-slate-400">Accept: application/vnd.github.v3+json, User-Agent</span></div>
+            <div>Headers: <span className="text-slate-400">Accept: application/vnd.github+json, X-GitHub-Api-Version, User-Agent</span></div>
             <div>Pagination: <span className="text-slate-400">Link-header traversal with incremental sync stop</span></div>
             <div>Rate-Limit Handling: <span className="text-amber-400">HTTP 403 handling / X-RateLimit inspection</span></div>
           </div>
@@ -53,10 +53,10 @@ export default function MethodologyView() {
           <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 font-mono text-[11px] space-y-1.5">
             <span className="text-emerald-400 font-semibold block">Mathematical Invariant:</span>
             <div className="text-slate-200">
-              Event = first non-bot human review; otherwise observation is right-censored.
+              Event = first independent non-bot human review; otherwise the observation is right-censored.
             </div>
             <div className="text-slate-400 text-[10px]">
-              The primary outcome is elapsed time from review eligibility to first human review.
+              Self-reviews and self-merges are excluded. A merged PR without a formal review remains censored because merging is not a review event.
             </div>
           </div>
         </div>
@@ -106,7 +106,7 @@ export default function MethodologyView() {
           </p>
           <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 font-mono text-[11px] space-y-1.5">
             <div className="text-blue-300">
-              $$\tilde&#123;x&#125;_C = \text&#123;Median&#125;(\&#123; \Delta t_i \mid \text&#123;PR&#125;_i \in C \&#125;)$$
+              x̃_C = median&#123; Δt_i | PR_i ∈ C &#125;
             </div>
             <div className="text-slate-300">
               CI₉₅ = percentile bootstrap interval of the Kaplan–Meier median
@@ -131,7 +131,7 @@ export default function MethodologyView() {
               Flag for process review when |robust residual z| ≥ 2.5
             </div>
             <div className="text-slate-400">
-              $$\text&#123;Variance Ratio &#125; \mathcal&#123;R&#125;_i = \frac&#123;\Delta t_i&#125;&#123;\tilde&#123;x&#125;_C&#125;$$
+              R_i = Δt_i / x̃_C
             </div>
           </div>
           <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 font-mono text-[11px] space-y-1.5">
@@ -159,7 +159,7 @@ export default function MethodologyView() {
       content: (
         <div className="space-y-3 font-sans text-xs text-slate-300 leading-relaxed">
           <p>
-            Each merged PR stores its GitHub review events. For the first review, RevAudit counts other PRs previously reviewed by that reviewer that were still open at the event timestamp.
+            Each sampled PR stores its review timeline. For the first independent review, RevAudit counts other sampled PRs previously reviewed by that reviewer that were still open at the event timestamp, together with explicit review requests for that reviewer.
           </p>
           <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 font-mono text-[11px] space-y-1.5">
             <span className="text-teal-400 font-semibold block">Why this step exists:</span>
@@ -172,16 +172,20 @@ export default function MethodologyView() {
     {
       step: 7,
       name: 'Access & Reporting',
-      title: '7. OAuth Access & PDF Reporting',
-      subtitle: 'Secure user-scoped access and portable results',
+      title: '7. Least-Privilege Access & PDF Reporting',
+      subtitle: 'Supabase identity, public-only OAuth, fine-grained private tokens, and portable results',
       icon: ShieldCheck,
       content: (
         <div className="space-y-3 font-sans text-xs text-slate-300 leading-relaxed">
           <p>
-            Optional GitHub OAuth supplies a user-scoped token for private or rate-limited repositories. The backend validates OAuth state and encrypts the token in a server-side session. The current audit payload can then be exported through the ReportLab PDF endpoint.
+            Supabase brokers GitHub OAuth with only the <code className="text-blue-300 font-mono">read:user</code> scope (plus <code className="text-blue-300 font-mono">user:email</code> for sign-in). That raises the API budget to 5,000 requests/hour and unlocks the role views. Public repository data needs no repository scope.
+          </p>
+          <p>
+            Private repositories use a fine-grained personal access token with only <strong className="text-slate-200">Pull requests: Read</strong>, <strong className="text-slate-200">Issues: Read</strong>, and <strong className="text-slate-200">Metadata: Read</strong> on selected repositories. When an audit returns 401/403/404, the app opens a private-access modal with token instructions, verifies the token through <code className="text-blue-300 font-mono">/api/auth/me</code>, stores it only in the browser, and retries the audit.
           </p>
           <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 font-mono text-[11px] space-y-1.5">
-            <div><span className="text-blue-400">Auth:</span> <span className="text-slate-300">GET /auth/github/login → /auth/github/callback</span></div>
+            <div><span className="text-blue-400">OAuth:</span> <span className="text-slate-300">Supabase → GitHub authorize → Pages callback</span></div>
+            <div><span className="text-amber-400">Private:</span> <span className="text-slate-300">fine-grained PAT → /api/auth/me → /api/audit</span></div>
             <div><span className="text-orange-400">Report:</span> <span className="text-slate-300">POST /api/reports/pdf → downloadable audit.pdf</span></div>
             <div><FileDown className="inline w-3 h-3 mr-1 text-orange-400" />The report preserves baselines, workload summary, and anomalies shown in the dashboard.</div>
           </div>
@@ -198,7 +202,8 @@ export default function MethodologyView() {
         badges={[
           { label: 'Non-Parametric Medians', color: 'bg-slate-800 text-slate-300 border-slate-700' },
           { label: 'Bootstrap 95% CI', color: 'bg-slate-800 text-slate-300 border-slate-700' },
-          { label: 'Adjusted residual triage', color: 'bg-amber-500/10 text-amber-400 border-amber-500/30' }
+          { label: 'Adjusted residual triage', color: 'bg-amber-500/10 text-amber-400 border-amber-500/30' },
+          { label: 'Read-only private PAT', color: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' }
         ]}
       />
 
@@ -281,7 +286,7 @@ export default function MethodologyView() {
           </div>
         </div>
 
-        <UMLDiagramViewer initialDiagramId="04_sequence_pandas_baseline" />
+        <UMLDiagramViewer initialDiagramId="01_sequence_oauth" />
       </div>
     </div>
   );

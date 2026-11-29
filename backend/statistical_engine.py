@@ -7,7 +7,8 @@ from typing import Any, Dict, List, Optional, Sequence
 import numpy as np
 
 BOT_PATTERNS = ("dependabot", "renovate", "github-actions", "codecov",
-                "greenkeeper", "stale", "semantic-release-bot", "snyk-bot", "imgbot")
+                "greenkeeper", "stale", "semantic-release-bot", "snyk-bot", "imgbot",
+                "copilot")
 COHORTS = ("Small", "Medium", "Large", "Unknown")
 BOOTSTRAP_ITERATIONS = 500
 MIN_COHORT_FOR_INTERVAL = 10
@@ -19,7 +20,9 @@ BASE_ANOMALY_RATIO = 1.5
 QUEUE_PRESSURE_INCREMENT = 0.15
 
 
-def is_bot(username: str) -> bool:
+def is_bot(username: str, user_type: Optional[str] = None) -> bool:
+    if (user_type or "").lower() == "bot":
+        return True
     value = (username or "").lower()
     return value.endswith("[bot]") or any(pattern in value for pattern in BOT_PATTERNS)
 
@@ -345,7 +348,8 @@ def build_pull_request_record(raw: Dict[str, Any], detail: Optional[Dict[str, An
             reviewer = user.get("login", "")
             state = (event.get("state") or "commented").lower()
             submitted = event.get("submitted_at") or event.get("created_at")
-            if (reviewer and reviewer.lower() != author.lower() and not is_bot(reviewer)
+            if (reviewer and reviewer.lower() != author.lower()
+                    and not is_bot(reviewer, user.get("type"))
                     and state in {"approved", "changes_requested", "commented"} and submitted):
                 reviews.append({"reviewer": reviewer, "state": state, "submitted_at": submitted})
         elif event_type == "commented":
@@ -357,7 +361,8 @@ def build_pull_request_record(raw: Dict[str, Any], detail: Optional[Dict[str, An
             if requested:
                 requested_times.append(requested)
                 requested_reviewer = (event.get("requested_reviewer") or {}).get("login")
-                if requested_reviewer and not is_bot(requested_reviewer):
+                requested_user = event.get("requested_reviewer") or {}
+                if requested_reviewer and not is_bot(requested_reviewer, requested_user.get("type")):
                     review_requests.append(
                         {
                             "reviewer": requested_reviewer,
@@ -405,7 +410,7 @@ def build_pull_request_record(raw: Dict[str, Any], detail: Optional[Dict[str, An
         "author": author,
         "author_association": association,
         "is_first_time_contributor": association.upper() in {"FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR"},
-        "is_bot_author": is_bot(author),
+        "is_bot_author": is_bot(author, (raw.get("user") or {}).get("type")),
         "state": "merged" if merged else ("closed_unmerged" if closed else "open"),
         "is_merged": bool(merged),
         "is_open": closed is None and merged is None,
