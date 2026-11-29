@@ -1583,8 +1583,9 @@ error state from storage when it reopens. A 25-PR audit completed in about 22
 seconds and a 50-PR audit in about 39 seconds in live measurements.</p>
 <p>The least-privilege change was verified in the live authorization request: the
 OAuth prompt lists <code>read:user</code> and <code>user:email</code> only, not
-<code>repo</code> or <code>public_repo</code>. Private repository access was exercised through a fine-grained
-token, which the backend accepts through the same bearer path and never stores.</p>
+<code>repo</code> or <code>public_repo</code>. Private repository access is routed
+through a repository-scoped fine-grained token, which the backend accepts through
+the same bearer path and never stores.</p>
 <h3 id="136-performance">13.6 Performance</h3>
 <ul>
 <li>Enrichment is parallelized in small batches to reduce wall-clock time.</li>
