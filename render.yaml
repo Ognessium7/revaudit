@@ -17,6 +17,8 @@ services:
         sync: false
       - key: GITHUB_REDIRECT_URI
         sync: false
+      - key: GITHUB_OAUTH_SCOPE
+        value: read:user user:email
       - key: FRONTEND_URL
         sync: false
       - key: SESSION_SECRET

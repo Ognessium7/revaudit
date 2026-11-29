@@ -376,7 +376,7 @@ def github_login(request: Request) -> RedirectResponse:
     }
     # OAuth Apps use scopes; GitHub Apps use their registered fine-grained
     # permissions and should leave GITHUB_OAUTH_SCOPE blank.
-    oauth_scope = os.getenv("GITHUB_OAUTH_SCOPE", "read:user user:email repo").strip()
+    oauth_scope = os.getenv("GITHUB_OAUTH_SCOPE", "read:user user:email").strip()
     if oauth_scope:
         oauth_query["scope"] = oauth_scope
     return RedirectResponse(

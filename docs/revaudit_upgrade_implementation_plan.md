@@ -16,7 +16,9 @@ This document outlines a time-efficient, high-impact implementation plan for Rev
 
    * Create a Supabase project and enable the GitHub OAuth provider.
 
-   * Configure scopes to request `repo` and `read:user` access.
+   * Configure scopes to request `read:user` only (Supabase adds `user:email`).
+     Public repository reads need no repository scope; private repositories use
+     a fine-grained personal access token.
 
 2. **Frontend Login Integration (React):**
 
