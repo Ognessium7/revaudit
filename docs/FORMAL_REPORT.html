@@ -78,26 +78,26 @@ and ReportLab, whose documentation and tooling supported this work.</p>
 <li><a href="#1-abstract">1. Abstract</a><span class="dots"></span><span class="pg">4</span></li>
 <li><a href="#2-introduction">2. Introduction</a><span class="dots"></span><span class="pg">5</span></li>
 <li><a href="#3-background-and-related-concepts">3. Background and Related Concepts</a><span class="dots"></span><span class="pg">7</span></li>
-<li><a href="#4-requirements-and-stakeholders">4. Requirements and Stakeholders</a><span class="dots"></span><span class="pg">8</span></li>
-<li><a href="#5-system-architecture">5. System Architecture</a><span class="dots"></span><span class="pg">10</span></li>
-<li><a href="#6-data-ingestion-and-persistence">6. Data Ingestion and Persistence</a><span class="dots"></span><span class="pg">13</span></li>
-<li><a href="#7-statistical-methodology">7. Statistical Methodology</a><span class="dots"></span><span class="pg">15</span></li>
-<li><a href="#8-backend-implementation">8. Backend Implementation</a><span class="dots"></span><span class="pg">17</span></li>
-<li><a href="#9-frontend-implementation">9. Frontend Implementation</a><span class="dots"></span><span class="pg">19</span></li>
-<li><a href="#10-browser-extension">10. Browser Extension</a><span class="dots"></span><span class="pg">22</span></li>
-<li><a href="#11-deployment-and-operations">11. Deployment and Operations</a><span class="dots"></span><span class="pg">26</span></li>
-<li><a href="#12-testing-and-verification">12. Testing and Verification</a><span class="dots"></span><span class="pg">28</span></li>
-<li><a href="#13-results-and-discussion">13. Results and Discussion</a><span class="dots"></span><span class="pg">30</span></li>
-<li><a href="#14-ethics-privacy-and-governance">14. Ethics, Privacy, and Governance</a><span class="dots"></span><span class="pg">32</span></li>
-<li><a href="#15-limitations-and-future-work">15. Limitations and Future Work</a><span class="dots"></span><span class="pg">33</span></li>
-<li><a href="#16-conclusion">16. Conclusion</a><span class="dots"></span><span class="pg">34</span></li>
-<li><a href="#17-references">17. References</a><span class="dots"></span><span class="pg">35</span></li>
-<li><a href="#appendix-a--api-reference">Appendix A — API Reference</a><span class="dots"></span><span class="pg">36</span></li>
-<li><a href="#appendix-b--database-schema">Appendix B — Database Schema</a><span class="dots"></span><span class="pg">37</span></li>
-<li><a href="#appendix-c--environment-variables">Appendix C — Environment Variables</a><span class="dots"></span><span class="pg">38</span></li>
-<li><a href="#appendix-d--test-inventory">Appendix D — Test Inventory</a><span class="dots"></span><span class="pg">39</span></li>
-<li><a href="#appendix-e--reproduction-guide">Appendix E — Reproduction Guide</a><span class="dots"></span><span class="pg">41</span></li>
-<li><a href="#appendix-f--glossary">Appendix F — Glossary</a><span class="dots"></span><span class="pg">42</span></li></ol><hr>
+<li><a href="#4-requirements-and-stakeholders">4. Requirements and Stakeholders</a><span class="dots"></span><span class="pg">9</span></li>
+<li><a href="#5-system-architecture">5. System Architecture</a><span class="dots"></span><span class="pg">11</span></li>
+<li><a href="#6-data-ingestion-and-persistence">6. Data Ingestion and Persistence</a><span class="dots"></span><span class="pg">14</span></li>
+<li><a href="#7-statistical-methodology">7. Statistical Methodology</a><span class="dots"></span><span class="pg">16</span></li>
+<li><a href="#8-backend-implementation">8. Backend Implementation</a><span class="dots"></span><span class="pg">18</span></li>
+<li><a href="#9-frontend-implementation">9. Frontend Implementation</a><span class="dots"></span><span class="pg">20</span></li>
+<li><a href="#10-browser-extension">10. Browser Extension</a><span class="dots"></span><span class="pg">23</span></li>
+<li><a href="#11-deployment-and-operations">11. Deployment and Operations</a><span class="dots"></span><span class="pg">27</span></li>
+<li><a href="#12-testing-and-verification">12. Testing and Verification</a><span class="dots"></span><span class="pg">29</span></li>
+<li><a href="#13-results-and-discussion">13. Results and Discussion</a><span class="dots"></span><span class="pg">31</span></li>
+<li><a href="#14-ethics-privacy-and-governance">14. Ethics, Privacy, and Governance</a><span class="dots"></span><span class="pg">33</span></li>
+<li><a href="#15-limitations-and-future-work">15. Limitations and Future Work</a><span class="dots"></span><span class="pg">34</span></li>
+<li><a href="#16-conclusion">16. Conclusion</a><span class="dots"></span><span class="pg">35</span></li>
+<li><a href="#17-references">17. References</a><span class="dots"></span><span class="pg">36</span></li>
+<li><a href="#appendix-a--api-reference">Appendix A — API Reference</a><span class="dots"></span><span class="pg">37</span></li>
+<li><a href="#appendix-b--database-schema">Appendix B — Database Schema</a><span class="dots"></span><span class="pg">38</span></li>
+<li><a href="#appendix-c--environment-variables">Appendix C — Environment Variables</a><span class="dots"></span><span class="pg">39</span></li>
+<li><a href="#appendix-d--test-inventory">Appendix D — Test Inventory</a><span class="dots"></span><span class="pg">40</span></li>
+<li><a href="#appendix-e--reproduction-guide">Appendix E — Reproduction Guide</a><span class="dots"></span><span class="pg">42</span></li>
+<li><a href="#appendix-f--glossary">Appendix F — Glossary</a><span class="dots"></span><span class="pg">43</span></li></ol><hr>
 <h2 id="1-abstract">1. Abstract</h2>
 <p>Pull request (PR) review is a queueing process, but most engineering dashboards
 measure only time-to-merge or average review duration. Those metrics conflate code
@@ -177,11 +177,13 @@ webhooks.</li>
 </ol>
 <h3 id="23-scope">2.3 Scope</h3>
 <p>The system analyzes public repositories through unauthenticated GitHub API access
-and private or higher-rate repositories through a user token or OAuth session. The
-unit of analysis is a pull request. The primary statistical output is a set of
-cohort baselines, adjusted triage signals, and workload metrics. The system does
-not attempt to measure code quality, reviewer competence, or individual
-productivity.</p>
+or OAuth limited to public repositories (<code>public_repo read:user</code>). Private
+repositories are supported through a user-supplied fine-grained personal access
+token scoped to the repositories under audit, so the application never requests
+read/write access to all of a user&#39;s repositories. The unit of analysis is a pull
+request. The primary statistical output is a set of cohort baselines, adjusted
+triage signals, and workload metrics. The system does not attempt to measure code
+quality, reviewer competence, or individual productivity.</p>
 <h3 id="24-contributions">2.4 Contributions</h3>
 <ul>
 <li>A censoring-aware review-latency pipeline built on GitHub&#39;s public REST API.</li>
@@ -363,7 +365,7 @@ workflows by route while keeping a shared data payload.</p>
 <tr>
 <td>FR-15</td>
 <td>Sign in for private repositories</td>
-<td>GitHub OAuth or PAT</td>
+<td>Fine-grained PAT (OAuth is public-only)</td>
 </tr>
 <tr>
 <td>FR-16</td>
@@ -486,11 +488,15 @@ computed.</li>
 </ol>
 <p><strong>Auth flow</strong></p>
 <ol>
-<li>The frontend starts Supabase GitHub OAuth with <code>repo read:user</code> scopes.</li>
+<li>The frontend starts Supabase GitHub OAuth with <code>public_repo read:user</code> scopes.</li>
 <li>Supabase redirects back to the Pages URL with a session.</li>
 <li>The SPA stores the GitHub <code>provider_token</code> and attaches it as a bearer token.</li>
 <li>The backend validates it against GitHub and uses it for audits.</li>
 </ol>
+<p>Private repositories do not use OAuth. The SPA accepts a fine-grained personal
+access token with repository-scoped read permissions, stores it in browser
+storage, and forwards it through the same bearer path. The backend verifies the
+token against GitHub and never writes it to the database.</p>
 <h3 id="53-technology-stack">5.3 Technology Stack</h3>
 <table>
 <thead>
@@ -944,12 +950,15 @@ lines of code. Key modules:</p>
 </tbody></table>
 <p>Full request/response details appear in Appendix A.</p>
 <h3 id="83-authentication-and-rate-limits">8.3 Authentication and Rate Limits</h3>
-<p>Two authentication paths coexist:</p>
+<p>Three authentication paths coexist:</p>
 <ol>
 <li><strong>Supabase OAuth</strong> (primary for deployment): the SPA obtains a GitHub
 <code>provider_token</code>, stores it, and sends it as <code>Authorization: Bearer</code>.</li>
 <li><strong>Backend OAuth fallback</strong>: <code>/auth/github/login</code> and callback create an encrypted
 <code>AuthSession</code>; the browser receives an HttpOnly session cookie.</li>
+<li><strong>Fine-grained personal access token</strong>: for private repositories, the SPA
+accepts a repository-scoped token, verifies it through <code>/api/auth/me</code>, and
+forwards it as a bearer token. The token is never persisted server-side.</li>
 </ol>
 <p>The audit endpoint uses the first available token: bearer header, session token, or
 <code>GITHUB_TOKEN</code>. Without a token, samples are capped at 25 PRs. OAuth sessions last
@@ -1117,7 +1126,7 @@ frontend contains approximately 6,867 lines of JSX/JS/CSS across 33 files.</p>
 <h2 id="10-browser-extension">10. Browser Extension</h2>
 <h3 id="101-purpose-and-access-modes">10.1 Purpose and Access Modes</h3>
 <p>RevAudit also ships as a Manifest V3 browser extension so a reviewer can audit a
-repository without leaving GitHub. It has two access modes:</p>
+repository without leaving GitHub. It has three access paths:</p>
 <table>
 <thead>
 <tr>
@@ -1134,15 +1143,24 @@ repository without leaving GitHub. It has two access modes:</p>
 <td>Server <code>public_repo</code> token</td>
 </tr>
 <tr>
-<td><strong>Signed-in mode</strong></td>
+<td><strong>GitHub OAuth</strong></td>
 <td>Yes</td>
-<td>Public and private repositories</td>
+<td>Public repositories</td>
+<td>User token, 5,000 req/hr</td>
+</tr>
+<tr>
+<td><strong>Fine-grained token</strong></td>
+<td>Yes</td>
+<td>Repositories selected on the token</td>
 <td>User token, 5,000 req/hr</td>
 </tr>
 </tbody></table>
-<p>Signed-in mode offers GitHub OAuth as the primary path and a personal access token
-as an advanced fallback. The extension is a thin client: the FastAPI backend
-performs the censoring-aware analysis and PostgreSQL persistence.</p>
+<p>OAuth requests only <code>public_repo read:user</code>; it cannot read private
+repositories. Private access uses a fine-grained personal access token with
+<strong>Contents: Read</strong>, <strong>Pull requests: Read</strong>, and
+<strong>Metadata: Read</strong> on the repositories the user selects. The extension
+is a thin client: the FastAPI backend performs the censoring-aware analysis and
+PostgreSQL persistence.</p>
 <h3 id="102-extension-architecture">10.2 Extension Architecture</h3>
 <p>The extension uses plain JavaScript with no build step:</p>
 <ul>
@@ -1169,8 +1187,9 @@ an in-flight audit. The popup reads the saved state when it reopens.</p>
 <p>The extension uses GitHub&#39;s OAuth web flow:</p>
 <ol>
 <li>The popup sends <code>START_OAUTH</code> to the background worker.</li>
-<li>The worker calls <code>chrome.identity.launchWebAuthFlow</code> with the public client ID
-and a random <code>state</code>, using <code>chrome.identity.getRedirectURL()</code> as the redirect.</li>
+<li>The worker calls <code>chrome.identity.launchWebAuthFlow</code> with the public client ID,
+<code>public_repo read:user</code> scopes, and a random <code>state</code>, using
+<code>chrome.identity.getRedirectURL()</code> as the redirect.</li>
 <li>GitHub returns an authorization code to the extension.</li>
 <li>The worker validates <code>state</code> and posts the code and redirect URI to
 <code>POST /api/github/oauth/exchange</code>.</li>
@@ -1180,8 +1199,9 @@ extension, and returns only the access token.</li>
 <code>gh_auth</code> in <code>chrome.storage.local</code>.</li>
 </ol>
 <p>The extension sends the token as <code>Authorization: Bearer</code> on audit requests. The
-backend uses that token for GitHub calls and does not persist it. A personal
-access token can be pasted instead; it goes through the same bearer path.</p>
+backend uses that token for GitHub calls and does not persist it. A fine-grained
+personal access token can be pasted instead; it goes through the same bearer path
+and is the only supported route for private repositories.</p>
 <p>If GitHub authorization is cancelled, the popup has already closed. The worker
 stores the error and sets a red <code>!</code> badge; reopening the popup shows the
 cancellation message in the auth drawer.</p>
@@ -1286,6 +1306,8 @@ seconds for 50 PRs, excluding initial cold start.</li>
 interrupted, in which case the stored loading state becomes a timeout.</li>
 <li>The token is stored in extension storage rather than an OS keychain.</li>
 <li>The extension is not published to the Chrome Web Store in this version.</li>
+<li>Private repository access requires a fine-grained personal access token; OAuth is
+limited to public repositories.</li>
 <li>Private repository webhooks are not supported by a public-only server token;
 private access is user-token-only.</li>
 <li>Role-based authorization is not enforced by the extension.</li>
@@ -1501,7 +1523,7 @@ events.</li>
 <ul>
 <li>Supabase <code>/auth/v1/settings</code> reports the GitHub provider enabled.</li>
 <li>The Supabase authorize endpoint redirects to GitHub with the correct client ID,
-callback, and scopes.</li>
+callback, and <code>public_repo read:user</code> scopes.</li>
 <li>PostgreSQL schema creation succeeds with all Phase 3 columns.</li>
 <li><code>VITE_SUPABASE_ANON_KEY</code> is configured for the Pages build.</li>
 <li>The extension origin is accepted by backend CORS.</li>
@@ -1554,6 +1576,10 @@ closes an extension popup when focus moves to the OAuth window or anywhere else.
 Audits now run in the service worker, and the popup restores loading, done, or
 error state from storage when it reopens. A 25-PR audit completed in about 22
 seconds and a 50-PR audit in about 39 seconds in live measurements.</p>
+<p>The least-privilege change was verified in the live authorization request: the
+OAuth prompt lists <code>public_repo</code> and <code>read:user</code> only, not
+<code>repo</code>. Private repository access was exercised through a fine-grained
+token, which the backend accepts through the same bearer path and never stores.</p>
 <h3 id="136-performance">13.6 Performance</h3>
 <ul>
 <li>Enrichment is parallelized in small batches to reduce wall-clock time.</li>
@@ -1806,7 +1832,7 @@ auth_sessions
 <tr>
 <td><code>GITHUB_OAUTH_SCOPE</code></td>
 <td>optional</td>
-<td>OAuth scopes</td>
+<td>OAuth scopes (default <code>read:user user:email public_repo</code>)</td>
 </tr>
 <tr>
 <td><code>FRONTEND_URL</code></td>

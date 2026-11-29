@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { 
   ArrowRight, 
   BarChart3, 
@@ -13,6 +13,8 @@ import {
   Zap
 } from 'lucide-react';
 import logoMarkSrc from '../../../design/rev_audit_monogram.png';
+import { setStoredGitHubToken } from '../lib/supabase';
+import { apiUrl } from '../lib/api';
 
 function GithubIcon({ className = "w-4 h-4" }) {
   return (
@@ -30,9 +32,44 @@ export default function LandingPage({
   onNavigateToPresentation,
   authUser,
   onLogin,
-  onLogout
+  onLogout,
+  onTokenLogin
 }) {
   const videoRef = useRef(null);
+  const [showToken, setShowToken] = useState(false);
+  const [tokenValue, setTokenValue] = useState('');
+  const [tokenError, setTokenError] = useState('');
+  const [tokenLoading, setTokenLoading] = useState(false);
+
+  const handleTokenConnect = async () => {
+    const token = tokenValue.trim();
+    if (!token) {
+      setTokenError('Paste a GitHub personal access token first.');
+      return;
+    }
+    setTokenLoading(true);
+    setTokenError('');
+    try {
+      setStoredGitHubToken(token);
+      const response = await fetch(apiUrl('/api/auth/me'), {
+        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.authenticated || !payload.user) {
+        setStoredGitHubToken(null);
+        throw new Error('GitHub rejected this token. Check its expiry and repository access.');
+      }
+      setTokenValue('');
+      setShowToken(false);
+      onTokenLogin(payload.user);
+    } catch (err) {
+      setStoredGitHubToken(null);
+      setTokenError(err.message || 'Token verification failed.');
+    } finally {
+      setTokenLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (videoRef.current) {
@@ -240,9 +277,50 @@ export default function LandingPage({
                   <span>Active Session: @{authUser.login} • GitHub rate limit unlocked (5,000 requests/hour).</span>
                 </div>
               ) : (
-                <div className="flex items-center space-x-2 text-xs text-slate-400 font-mono pt-1">
-                  <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <span>Sign in with GitHub via Supabase to permanently unlock 5,000 requests/hour and bypass anonymous IP throttling.</span>
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center space-x-2 text-xs text-slate-400 font-mono">
+                    <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span>Sign in with GitHub via Supabase to unlock 5,000 requests/hour. Public repositories only.</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowToken((value) => !value)}
+                    className="text-xs text-slate-500 hover:text-orange-300 underline underline-offset-2 transition-colors"
+                  >
+                    Private repo? Use a fine-grained personal access token
+                  </button>
+                  {showToken && (
+                    <div className="max-w-xl rounded-lg border border-slate-700 bg-slate-950/80 p-3 space-y-2">
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <input
+                          type="password"
+                          value={tokenValue}
+                          onChange={(event) => setTokenValue(event.target.value)}
+                          onKeyDown={(event) => event.key === 'Enter' && handleTokenConnect()}
+                          placeholder="github_pat_..."
+                          autoComplete="off"
+                          className="flex-1 rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-mono text-slate-200 outline-none focus:border-orange-400"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleTokenConnect}
+                          disabled={tokenLoading}
+                          className="rounded-md bg-orange-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-orange-400 disabled:opacity-50"
+                        >
+                          {tokenLoading ? 'Checking…' : 'Connect'}
+                        </button>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-slate-500">
+                        Create a token with <strong>Contents: Read</strong>, <strong>Pull requests: Read</strong>,
+                        <strong> Issues: Read</strong>, and <strong>Metadata: Read</strong> on the repositories you need.{' '}
+                        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer" className="text-orange-300 hover:underline">
+                          Create one on GitHub
+                        </a>
+                        .
+                      </p>
+                      {tokenError && <p className="text-[11px] text-rose-400">{tokenError}</p>}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

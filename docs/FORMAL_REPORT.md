@@ -157,11 +157,13 @@ RevAudit was built with the following objectives:
 ### 2.3 Scope
 
 The system analyzes public repositories through unauthenticated GitHub API access
-and private or higher-rate repositories through a user token or OAuth session. The
-unit of analysis is a pull request. The primary statistical output is a set of
-cohort baselines, adjusted triage signals, and workload metrics. The system does
-not attempt to measure code quality, reviewer competence, or individual
-productivity.
+or OAuth limited to public repositories (`public_repo read:user`). Private
+repositories are supported through a user-supplied fine-grained personal access
+token scoped to the repositories under audit, so the application never requests
+read/write access to all of a user's repositories. The unit of analysis is a pull
+request. The primary statistical output is a set of cohort baselines, adjusted
+triage signals, and workload metrics. The system does not attempt to measure code
+quality, reviewer competence, or individual productivity.
 
 ### 2.4 Contributions
 
@@ -271,7 +273,7 @@ workflows by route while keeping a shared data payload.
 | FR-12 | Show loading and cold-start feedback | Skeletons + toast |
 | FR-13 | Coach contributors on large drafts | Complexity Coach |
 | FR-14 | Audit public repositories without login | Extension public mode |
-| FR-15 | Sign in for private repositories | GitHub OAuth or PAT |
+| FR-15 | Sign in for private repositories | Fine-grained PAT (OAuth is public-only) |
 | FR-16 | Run audits without blocking the popup | Background service worker |
 | FR-17 | Restore audit state after popup closure | `chrome.storage.local` |
 | FR-18 | Accept a repository link with inline validation | Extension repo-link field |
@@ -360,10 +362,15 @@ backend; the statistical and persistence paths are unchanged.
 
 **Auth flow**
 
-1. The frontend starts Supabase GitHub OAuth with `repo read:user` scopes.
+1. The frontend starts Supabase GitHub OAuth with `public_repo read:user` scopes.
 2. Supabase redirects back to the Pages URL with a session.
 3. The SPA stores the GitHub `provider_token` and attaches it as a bearer token.
 4. The backend validates it against GitHub and uses it for audits.
+
+Private repositories do not use OAuth. The SPA accepts a fine-grained personal
+access token with repository-scoped read permissions, stores it in browser
+storage, and forwards it through the same bearer path. The backend verifies the
+token against GitHub and never writes it to the database.
 
 ### 5.3 Technology Stack
 
@@ -664,6 +671,9 @@ Two authentication paths coexist:
    `provider_token`, stores it, and sends it as `Authorization: Bearer`.
 2. **Backend OAuth fallback**: `/auth/github/login` and callback create an encrypted
    `AuthSession`; the browser receives an HttpOnly session cookie.
+3. **Fine-grained personal access token**: for private repositories, the SPA
+   accepts a repository-scoped token, verifies it through `/api/auth/me`, and
+   forwards it as a bearer token. The token is never persisted server-side.
 
 The audit endpoint uses the first available token: bearer header, session token, or
 `GITHUB_TOKEN`. Without a token, samples are capped at 25 PRs. OAuth sessions last
@@ -823,16 +833,19 @@ frontend contains approximately 6,867 lines of JSX/JS/CSS across 33 files.
 ### 10.1 Purpose and Access Modes
 
 RevAudit also ships as a Manifest V3 browser extension so a reviewer can audit a
-repository without leaving GitHub. It has two access modes:
+repository without leaving GitHub. It has three access paths:
 
 | Mode | Login required | Repository access | GitHub API budget |
 |---|---|---|---|
 | **Public mode** | No | Public repositories | Server `public_repo` token |
-| **Signed-in mode** | Yes | Public and private repositories | User token, 5,000 req/hr |
+| **GitHub OAuth** | Yes | Public repositories | User token, 5,000 req/hr |
+| **Fine-grained token** | Yes | Repositories selected on the token | User token, 5,000 req/hr |
 
-Signed-in mode offers GitHub OAuth as the primary path and a personal access token
-as an advanced fallback. The extension is a thin client: the FastAPI backend
-performs the censoring-aware analysis and PostgreSQL persistence.
+OAuth requests only `public_repo read:user`; it cannot read private repositories.
+Private access uses a fine-grained personal access token with **Contents: Read**,
+**Pull requests: Read**, and **Metadata: Read** on the repositories the user
+selects. The extension is a thin client: the FastAPI backend performs the
+censoring-aware analysis and PostgreSQL persistence.
 
 ### 10.2 Extension Architecture
 
@@ -865,8 +878,9 @@ an in-flight audit. The popup reads the saved state when it reopens.
 The extension uses GitHub's OAuth web flow:
 
 1. The popup sends `START_OAUTH` to the background worker.
-2. The worker calls `chrome.identity.launchWebAuthFlow` with the public client ID
-   and a random `state`, using `chrome.identity.getRedirectURL()` as the redirect.
+2. The worker calls `chrome.identity.launchWebAuthFlow` with the public client ID,
+   `public_repo read:user` scopes, and a random `state`, using
+   `chrome.identity.getRedirectURL()` as the redirect.
 3. GitHub returns an authorization code to the extension.
 4. The worker validates `state` and posts the code and redirect URI to
    `POST /api/github/oauth/exchange`.
@@ -876,8 +890,9 @@ The extension uses GitHub's OAuth web flow:
    `gh_auth` in `chrome.storage.local`.
 
 The extension sends the token as `Authorization: Bearer` on audit requests. The
-backend uses that token for GitHub calls and does not persist it. A personal
-access token can be pasted instead; it goes through the same bearer path.
+backend uses that token for GitHub calls and does not persist it. A fine-grained
+personal access token can be pasted instead; it goes through the same bearer path
+and is the only supported route for private repositories.
 
 If GitHub authorization is cancelled, the popup has already closed. The worker
 stores the error and sets a red `!` badge; reopening the popup shows the
@@ -980,6 +995,8 @@ advanced settings, e.g. `http://localhost:8000` for local development.
   interrupted, in which case the stored loading state becomes a timeout.
 - The token is stored in extension storage rather than an OS keychain.
 - The extension is not published to the Chrome Web Store in this version.
+- Private repository access requires a fine-grained personal access token; OAuth is
+  limited to public repositories.
 - Private repository webhooks are not supported by a public-only server token;
   private access is user-token-only.
 - Role-based authorization is not enforced by the extension.
@@ -1164,7 +1181,7 @@ PRs by default.
 
 - Supabase `/auth/v1/settings` reports the GitHub provider enabled.
 - The Supabase authorize endpoint redirects to GitHub with the correct client ID,
-  callback, and scopes.
+  callback, and `public_repo read:user` scopes.
 - PostgreSQL schema creation succeeds with all Phase 3 columns.
 - `VITE_SUPABASE_ANON_KEY` is configured for the Pages build.
 - The extension origin is accepted by backend CORS.
@@ -1230,6 +1247,11 @@ closes an extension popup when focus moves to the OAuth window or anywhere else.
 Audits now run in the service worker, and the popup restores loading, done, or
 error state from storage when it reopens. A 25-PR audit completed in about 22
 seconds and a 50-PR audit in about 39 seconds in live measurements.
+
+The least-privilege change was verified in the live authorization request: the
+OAuth prompt lists `public_repo` and `read:user` only, not `repo`. Private
+repository access was exercised through a fine-grained token, which the backend
+accepts through the same bearer path and never stores.
 
 ### 13.6 Performance
 
@@ -1465,7 +1487,7 @@ auth_sessions
 | `GITHUB_CLIENT_ID` | fallback OAuth | Backend OAuth app |
 | `GITHUB_CLIENT_SECRET` | fallback OAuth | Backend OAuth secret |
 | `GITHUB_REDIRECT_URI` | fallback OAuth | `.../auth/github/callback` |
-| `GITHUB_OAUTH_SCOPE` | optional | OAuth scopes |
+| `GITHUB_OAUTH_SCOPE` | optional | OAuth scopes (default `read:user user:email public_repo`) |
 | `FRONTEND_URL` | production | Full public frontend URL |
 | `SESSION_SECRET` | production | Session signing and token encryption key |
 | `COOKIE_SECURE` | production | `true` for HTTPS cross-site cookies |

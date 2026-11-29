@@ -34,8 +34,8 @@ Copy `backend/.env.example` to `backend/.env` and set:
   limits.
 - `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, and `GITHUB_REDIRECT_URI`: the
   GitHub App Client ID, generated client secret, and registered callback URL.
-- `GITHUB_OAUTH_SCOPE`: OAuth App scopes. Leave it blank for a GitHub App,
-  because GitHub App permissions come from the App registration form.
+- `GITHUB_OAUTH_SCOPE`: OAuth App scopes; use `read:user user:email public_repo`
+  for the deployed OAuth App.
 - `SESSION_SECRET`: a long random secret used to sign the browser session.
 - `FRONTEND_URL`: the exact frontend origin allowed by CORS and OAuth redirects.
 - `GITHUB_MAX_PAGES`: maximum PR pages fetched per audit.
@@ -87,9 +87,10 @@ The flow is:
 8. `GET /api/auth/me` restores the frontend user badge; logout deletes the
    server-side session.
 
-Why: OAuth lets the application use a user's GitHub permissions for private or
-rate-limited repositories without exposing the access token to React. The
-`state` check prevents login-CSRF/callback substitution.
+Why: OAuth raises the rate limit for public repositories without a broad `repo`
+grant. Private repositories use a fine-grained personal access token scoped to
+the repositories under audit, so no read/write access to every repository is
+requested. The `state` check prevents login-CSRF/callback substitution.
 
 Relevant files:
 
@@ -303,11 +304,13 @@ See the Deployment section in `README.md` for the step-by-step setup.
 ## 14. Browser extension
 
 The `extension/` folder is a Manifest V3 Chrome/Edge popup that uses the same
-FastAPI `/api/audit` endpoint. It has two modes:
+FastAPI `/api/audit` endpoint. It has three access paths:
 
 - **Public mode** — no login; public repositories only.
-- **Signed-in mode** — GitHub OAuth or a personal access token; private
-  repositories and the user's 5,000 req/hr budget.
+- **GitHub OAuth** — public repositories with the user's 5,000 req/hr budget.
+  Scopes are limited to `public_repo read:user`.
+- **Fine-grained token** — selected private repositories with the user's
+  5,000 req/hr budget.
 
 OAuth flow:
 

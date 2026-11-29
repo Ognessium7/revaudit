@@ -207,6 +207,11 @@ export default function App() {
     }
   };
 
+  const handleTokenLogin = (user) => {
+    setAuthUser((prev) => ({ ...prev, ...user }));
+    navigate('/overview', { replace: true });
+  };
+
   const handleLogout = async () => {
     await signOut();
     await fetch(apiUrl('/api/auth/logout'), {
@@ -321,6 +326,7 @@ export default function App() {
         authUser={authUser}
         onLogin={handleLogin}
         onLogout={handleLogout}
+        onTokenLogin={handleTokenLogin}
       />
     );
   }
