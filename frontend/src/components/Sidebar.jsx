@@ -9,9 +9,11 @@ import {
   GitPullRequest, 
   ExternalLink,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  Scale,
+  UserRound
 } from 'lucide-react';
-import iconSvgSrc from '../../../design/icon.svg';
+import logoMarkSrc from '../../../design/rev_audit_monogram.png';
 
 export default function Sidebar({ activeTab, onNavigate, anomaliesCount = 0, currentRepo = '' }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -19,8 +21,26 @@ export default function Sidebar({ activeTab, onNavigate, anomaliesCount = 0, cur
   const navItems = [
     {
       id: 'overview',
-      label: 'Overview',
+      label: 'Repository Overview',
       icon: Activity,
+      badge: null
+    },
+    {
+      id: 'reviewer',
+      label: 'Reviewer Triage',
+      icon: GitPullRequest,
+      badge: null
+    },
+    {
+      id: 'contributor',
+      label: 'Contributor Dashboard',
+      icon: UserRound,
+      badge: null
+    },
+    {
+      id: 'manager',
+      label: 'Manager Report',
+      icon: Scale,
       badge: null
     },
     {
@@ -56,7 +76,7 @@ export default function Sidebar({ activeTab, onNavigate, anomaliesCount = 0, cur
   ];
 
   return (
-    <aside className={`${collapsed ? 'w-16' : 'w-60'} bg-slate-900 border-r border-slate-800 flex flex-col h-screen sticky top-0 select-none z-30 font-sans transition-all duration-200 shrink-0`}>
+    <aside className={`${collapsed ? 'w-16' : 'w-60'} no-print bg-slate-900 border-r border-slate-800 flex flex-col h-screen sticky top-0 select-none z-30 font-sans transition-all duration-200 shrink-0`}>
       {/* Brand Header */}
       <div className={`border-b border-slate-800 ${collapsed ? 'p-3 flex flex-col items-center space-y-3' : 'p-4 space-y-2.5'}`}>
         {!collapsed ? (
@@ -69,10 +89,10 @@ export default function Sidebar({ activeTab, onNavigate, anomaliesCount = 0, cur
               >
                 <div className="flex items-center space-x-2">
                   <img 
-                    src={iconSvgSrc || "/design/icon.svg"} 
+                    src={logoMarkSrc || "/design/rev_audit_monogram.png"} 
                     alt="RevAudit Logo" 
-                    className="w-5 h-5 invert opacity-60 object-contain"
-                    onError={(e) => { e.target.src = '/icon.svg'; }}
+                    className="w-8 h-8 object-contain"
+                    onError={(e) => { e.target.src = '/design/rev_audit_monogram.png'; }}
                   />
                   <span className="font-semibold text-base tracking-tight text-white group-hover:text-orange-400 transition-colors">
                     RevAudit
@@ -112,10 +132,10 @@ export default function Sidebar({ activeTab, onNavigate, anomaliesCount = 0, cur
               title="Return to RevAudit Homepage"
             >
               <img 
-                src={iconSvgSrc || "/design/icon.svg"} 
+                src={logoMarkSrc || "/design/rev_audit_monogram.png"} 
                 alt="RevAudit Logo" 
-                className="w-5 h-5 invert opacity-60 group-hover:opacity-100 object-contain transition-opacity"
-                onError={(e) => { e.target.src = '/icon.svg'; }}
+                className="w-8 h-8 object-contain"
+                onError={(e) => { e.target.src = '/design/rev_audit_monogram.png'; }}
               />
             </button>
             <button

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import TopHeader from './components/TopHeader';
 import PageHeader from './components/PageHeader';
@@ -12,71 +13,102 @@ import EthicalSafeguardsView from './components/EthicalSafeguardsView';
 import ReviewAnalysisView from './components/ReviewAnalysisView';
 import DetectedPatternsView from './components/DetectedPatternsView';
 import LandingPage from './components/LandingPage';
-import { LoadingState, ErrorState } from './components/States';
+import ContributorDashboard from './components/ContributorDashboard';
+import ReviewerDashboard from './components/ReviewerDashboard';
+import ManagerDashboard from './components/ManagerDashboard';
+import RequireAuth from './components/RequireAuth';
+import { ColdStartToast } from './components/SkeletonLoader';
+import { ErrorState } from './components/States';
 import { FALLBACK_AUDIT_DATA } from './data/sampleAudits';
+import { apiUrl, getAuthHeaders } from './lib/api';
+import { 
+  supabase, 
+  signInWithGitHub, 
+  signOut, 
+  setStoredGitHubToken 
+} from './lib/supabase';
 import { 
   GitPullRequest, 
   AlertTriangle, 
   CheckCircle2, 
   Scale, 
   RefreshCw,
+  FileDown,
+  Users,
   ExternalLink
 } from 'lucide-react';
 
-export default function App() {
-  // Sync tab state with URL hash
-  const getInitialTab = () => {
-    if (typeof window !== 'undefined') {
-      const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-      if (['overview', 'analysis', 'patterns', 'methodology', 'presentation', 'ethics'].includes(hash)) {
-        return hash;
-      }
-      if (hash === 'audit' || hash === 'app' || hash === 'dashboard') return 'overview';
-      if (hash === 'deck' || hash === 'slides') return 'presentation';
-      if (hash === 'home' || hash === 'landing') return 'home';
-    }
-    return 'home';
-  };
+const TAB_ROUTES = {
+  home: '/',
+  overview: '/overview',
+  reviewer: '/reviewer',
+  contributor: '/contributor',
+  manager: '/manager',
+  analysis: '/analysis',
+  patterns: '/patterns',
+  methodology: '/methodology',
+  presentation: '/presentation',
+  ethics: '/ethics',
+};
 
-  const [activeTab, setActiveTab] = useState(getInitialTab);
+const PATH_TABS = Object.fromEntries(
+  Object.entries(TAB_ROUTES).map(([tab, path]) => [path, tab]),
+);
+
+function tabForPath(pathname) {
+  const normalized = (pathname || '/').replace(/\/+$/, '') || '/';
+  if (PATH_TABS[normalized]) return PATH_TABS[normalized];
+  const bare = normalized.replace(/^\//, '').toLowerCase();
+  if (TAB_ROUTES[bare]) return bare;
+  if (['audit', 'app', 'dashboard'].includes(bare)) return 'overview';
+  if (['deck', 'slides'].includes(bare)) return 'presentation';
+  if (['home', 'landing'].includes(bare)) return 'home';
+  return 'home';
+}
+
+export default function App() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const activeTab = tabForPath(location.pathname);
+
   const [repoInput, setRepoInput] = useState('fastapi/fastapi');
   const [currentRepo, setCurrentRepo] = useState('fastapi/fastapi');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [auditData, setAuditData] = useState(FALLBACK_AUDIT_DATA['fastapi/fastapi']);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [authUser, setAuthUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [slowLoading, setSlowLoading] = useState(false);
 
-  // Tab navigation handler
+  // Route navigation handler
   const handleNavigate = (tab) => {
-    setActiveTab(tab);
+    navigate(TAB_ROUTES[tab] || '/');
     setMobileOpen(false);
     if (typeof window !== 'undefined') {
-      if (tab === 'home') {
-        window.location.hash = '';
-      } else {
-        window.location.hash = tab;
-      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
-  // Browser back/forward navigation sync
+  // Surface a cold-start toast when a Render free-tier instance is waking up.
   useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-      if (['overview', 'analysis', 'patterns', 'methodology', 'presentation', 'ethics'].includes(hash)) {
-        setActiveTab(hash);
-      } else if (hash === 'presentation' || hash === 'deck' || hash === 'slides') {
-        setActiveTab('presentation');
-      } else if (hash === 'audit' || hash === 'dashboard') {
-        setActiveTab('overview');
-      } else {
-        setActiveTab('home');
-      }
+    if (!loading) return undefined;
+    const timer = window.setTimeout(() => setSlowLoading(true), 4000);
+    return () => {
+      window.clearTimeout(timer);
+      setSlowLoading(false);
     };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
+  }, [loading]);
+
+  // Supabase's implicit OAuth flow returns an access token in the URL hash.
+  // Capture it before the hash router shows a 404-style route.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.location.hash.includes('access_token=') || window.location.hash.includes('provider_token=')) {
+      navigate('/overview', { replace: true });
+    }
+  }, [navigate]);
 
   // Parse repo from string or URL
   const parseRepo = (input) => {
@@ -105,30 +137,20 @@ export default function App() {
     setCurrentRepo(parsed.slug);
 
     try {
-      // 1. Attempt Live Render Backend
-      const renderUrl = `https://revaudit-backend.onrender.com/api/audit?owner=${encodeURIComponent(parsed.owner)}&repo=${encodeURIComponent(parsed.repo)}`;
-      const response = await fetch(renderUrl, { method: 'GET' });
+      const liveUrl = apiUrl(`/api/audit?owner=${encodeURIComponent(parsed.owner)}&repo=${encodeURIComponent(parsed.repo)}`);
+      let response = await fetch(liveUrl, {
+        method: 'GET',
+        headers: getAuthHeaders(),
+        credentials: 'include',
+      }).catch(() => null);
 
-      if (response.ok) {
-        const data = await response.json();
-        setAuditData(data);
+      if (response?.ok) {
+        setAuditData(await response.json());
+      } else if (FALLBACK_AUDIT_DATA[parsed.slug]) {
+        setAuditData(FALLBACK_AUDIT_DATA[parsed.slug]);
       } else {
-        // 2. Attempt Local Backend (:8000)
-        const localUrl = `http://localhost:8000/api/audit?owner=${encodeURIComponent(parsed.owner)}&repo=${encodeURIComponent(parsed.repo)}`;
-        const localRes = await fetch(localUrl, { method: 'GET' }).catch(() => null);
-        
-        if (localRes && localRes.ok) {
-          const localData = await localRes.json();
-          setAuditData(localData);
-        } else {
-          // 3. Fallback dataset for zero-crash resilience
-          if (FALLBACK_AUDIT_DATA[parsed.slug]) {
-            setAuditData(FALLBACK_AUDIT_DATA[parsed.slug]);
-          } else {
-            const errBody = await response.json().catch(() => ({}));
-            throw new Error(errBody.detail || `Server returned status ${response.status}`);
-          }
-        }
+        const errBody = await response?.json().catch(() => ({}));
+        throw new Error(errBody?.detail || `Unable to load audit data${response ? ` (status ${response.status})` : ''}.`);
       }
     } catch (err) {
       if (FALLBACK_AUDIT_DATA[parsed.slug]) {
@@ -140,6 +162,130 @@ export default function App() {
       setLoading(false);
     }
   };
+
+  const handleExportPdf = async () => {
+    if (!auditData || exporting) return;
+    setExporting(true);
+    setError(null);
+    try {
+      const response = await fetch(apiUrl('/api/reports/pdf'), {
+        method: 'POST',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        credentials: 'include',
+        body: JSON.stringify({
+          owner: parsedActiveRepo.owner,
+          repo: parsedActiveRepo.repo,
+          ...auditData,
+        }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.detail || `PDF export failed with status ${response.status}`);
+      }
+      const blob = await response.blob();
+      const downloadUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = downloadUrl;
+      anchor.download = `RevAudit_${parsedActiveRepo.owner}_${parsedActiveRepo.repo}.pdf`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(downloadUrl);
+    } catch (exportError) {
+      setError(exportError.message || 'Unable to export the audit PDF.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleLogin = async () => {
+    try {
+      await signInWithGitHub();
+    } catch (loginErr) {
+      console.error('Sign-in failed:', loginErr);
+      setError(loginErr.message || 'GitHub sign-in initialization failed');
+    }
+  };
+
+  const handleTokenLogin = (user) => {
+    setAuthUser((prev) => ({ ...prev, ...user }));
+    navigate('/overview', { replace: true });
+  };
+
+  const handleLogout = async () => {
+    await signOut();
+    await fetch(apiUrl('/api/auth/logout'), {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+    }).catch(() => null);
+    setAuthUser(null);
+  };
+
+  // Observe Supabase authentication session and capture GitHub provider token
+  useEffect(() => {
+    if (supabase) {
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        if (session) {
+          if (session.provider_token) {
+            setStoredGitHubToken(session.provider_token);
+          }
+          const meta = session.user?.user_metadata || {};
+          const login = meta.user_name || meta.preferred_username || session.user?.email || 'authenticated';
+          setAuthUser({
+            login,
+            avatar_url: meta.avatar_url,
+            github_id: meta.provider_id,
+          });
+          if (window.location.hash.includes('access_token=') || window.location.hash.includes('provider_token=')) {
+            navigate('/overview', { replace: true });
+          }
+        }
+      }).catch(() => null);
+
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+        if (session?.provider_token) {
+          setStoredGitHubToken(session.provider_token);
+        }
+        if (session?.user) {
+          const meta = session.user?.user_metadata || {};
+          const login = meta.user_name || meta.preferred_username || session.user?.email || 'authenticated';
+          setAuthUser({
+            login,
+            avatar_url: meta.avatar_url,
+            github_id: meta.provider_id,
+          });
+          if (event === 'SIGNED_IN') {
+            navigate('/overview', { replace: true });
+          }
+        } else if (event === 'SIGNED_OUT') {
+          setAuthUser(null);
+          setStoredGitHubToken(null);
+        }
+      });
+
+      return () => {
+        subscription?.unsubscribe();
+      };
+    }
+    return undefined;
+  }, [navigate]);
+
+  // Sync with backend /api/auth/me forwarding the provider token
+  useEffect(() => {
+    fetch(apiUrl('/api/auth/me'), { 
+      headers: getAuthHeaders(),
+      credentials: 'include' 
+    })
+      .then((response) => response.ok ? response.json() : null)
+      .then((payload) => {
+        if (payload?.authenticated && payload.user) {
+          setAuthUser((prev) => ({ ...prev, ...payload.user }));
+        }
+      })
+      .catch(() => null)
+      .finally(() => setAuthChecked(true));
+  }, []);
 
   // Initial load
   useEffect(() => {
@@ -156,15 +302,16 @@ export default function App() {
   const parsedActiveRepo = parseRepo(currentRepo) || { owner: 'fastapi', repo: 'fastapi' };
   const anomaliesCount = auditData?.anomalies_count || auditData?.anomalies?.length || 0;
   const mergedCount = auditData?.merged_prs_count || 0;
-  const totalClosed = auditData?.total_closed_prs || 0;
-  const droppedCount = auditData?.unmerged_prs_dropped || 0;
+  const sampleCount = auditData?.total_prs_in_sample ?? mergedCount;
+  const firstReviewCount = auditData?.first_review_observed_count ?? mergedCount;
+  const censoredCount = auditData?.first_review_censored_count ?? 0;
   const baselineMedians = auditData?.baseline_medians || {};
   const anomalies = auditData?.anomalies || [];
-
-  // Review health calculation
-  const reviewHealthPct = mergedCount > 0 
-    ? Math.round(((mergedCount - anomaliesCount) / mergedCount) * 100) 
-    : 100;
+  const workloadSummary = auditData?.workload_summary || {};
+  const authError = typeof window !== 'undefined'
+    ? new URLSearchParams(window.location.search).get('auth_error')
+    : null;
+  const displayError = error || (authError ? `GitHub sign-in failed: ${authError}` : null);
 
   // =========================================================================
   // 1. PRODUCT LANDING PAGE VIEW
@@ -176,6 +323,10 @@ export default function App() {
         onNavigateToMethodology={() => handleNavigate('methodology')}
         onNavigateToPresentation={() => handleNavigate('presentation')}
         currentRepo={currentRepo}
+        authUser={authUser}
+        onLogin={handleLogin}
+        onLogout={handleLogout}
+        onTokenLogin={handleTokenLogin}
       />
     );
   }
@@ -184,10 +335,10 @@ export default function App() {
   // 2. ANALYTICAL APPLICATION WORKSPACE (WITH SIDEBAR & TOPHEADER)
   // =========================================================================
   return (
-    <div className="min-h-screen bg-[#07090e] text-slate-100 flex flex-col md:flex-row font-sans selection:bg-orange-500/30 selection:text-orange-200">
+    <div className="app-shell min-h-screen bg-[#07090e] text-slate-100 flex flex-col md:flex-row font-sans selection:bg-orange-500/30 selection:text-orange-200">
       
       {/* Desktop Left Navigation Sidebar */}
-      <div className="hidden md:block">
+      <div className="no-print hidden md:block">
         <Sidebar
           activeTab={activeTab}
           onNavigate={handleNavigate}
@@ -198,7 +349,7 @@ export default function App() {
 
       {/* Mobile Drawer Overlay */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 md:hidden bg-slate-950/80 backdrop-blur-sm animate-fade-in flex">
+        <div className="no-print fixed inset-0 z-50 md:hidden bg-slate-950/80 backdrop-blur-sm animate-fade-in flex">
           <div className="w-64 h-full">
             <Sidebar
               activeTab={activeTab}
@@ -225,10 +376,13 @@ export default function App() {
           currentRepo={currentRepo}
           mobileOpen={mobileOpen}
           setMobileOpen={setMobileOpen}
+          authUser={authUser}
+          onLogin={handleLogin}
+          onLogout={handleLogout}
         />
 
         {/* Dynamic Main Content Area */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+        <main className="app-main flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
           
           {/* ========================================================================= */}
           {/* OVERVIEW & LIVE AUDIT DASHBOARD                                           */}
@@ -238,12 +392,12 @@ export default function App() {
               
               {/* Page Title & Repo Metadata */}
               <PageHeader
-                title={`Statistical Review Audit: ${currentRepo}`}
-                subtitle="Controls for pull request complexity and reviewer workload to evaluate review turnaround consistency."
+                title={`Repository Overview: ${currentRepo}`}
+                subtitle="Repository review queue latency, censored open work, and adjusted process triage signals."
                 badges={[
                   { label: 'GitHub REST API v3', color: 'bg-slate-800 text-slate-300 border-slate-700' },
                   { label: 'Non-Parametric Medians', color: 'bg-slate-800 text-slate-300 border-slate-700' },
-                  { label: 'Survival Bias Filtered', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' }
+                  { label: 'Censored PRs Included', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' }
                 ]}
                 actions={
                   <div className="flex items-center space-x-2">
@@ -255,53 +409,80 @@ export default function App() {
                       <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                       <span>Refresh Audit</span>
                     </button>
+                    <button
+                      onClick={handleExportPdf}
+                      disabled={exporting || loading}
+                      className="px-3 py-1.5 bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-slate-950 border border-orange-400 rounded-lg text-xs font-semibold transition-colors flex items-center space-x-1.5 cursor-pointer"
+                    >
+                      <FileDown className="w-3.5 h-3.5" />
+                      <span>{exporting ? 'Exporting...' : 'PDF Report'}</span>
+                    </button>
                   </div>
                 }
               />
 
               {/* Error Message */}
-              {error && (
-                <ErrorState error={error} onRetry={() => handleRunAudit(currentRepo)} />
+              {displayError && (
+                <ErrorState error={displayError} onRetry={() => handleRunAudit(currentRepo)} />
               )}
 
-              {/* Loading State */}
+              {/* Keep the dashboard visible while a live refresh is in progress. */}
               {loading && (
-                <LoadingState repo={currentRepo} />
+                <div className="rounded-lg border border-slate-800 bg-slate-900/70 px-4 py-2 text-xs text-slate-400" aria-live="polite">
+                  Refreshing audit data for <span className="font-mono text-slate-200">{currentRepo}</span>… Existing results remain visible.
+                </div>
               )}
 
               {/* Main Analytical Dashboard Content */}
-              {!loading && auditData && (
+              {auditData && (
                 <div className="space-y-6 animate-fade-in">
+                  <section className="rounded-lg border border-slate-800 bg-slate-900/70 px-4 py-3 text-xs text-slate-400">
+                    {auditData.metadata?.analysis_version !== '2.0.0' && (
+                      <p className="mb-2 text-amber-300">Legacy or sample audit data is displayed. It does not include event-based first-review timing, censoring, or the adjusted model.</p>
+                    )}
+                    <div className="flex flex-wrap gap-x-5 gap-y-1">
+                      <span>Sample: {auditData.metadata?.sample_window_start ? new Date(auditData.metadata.sample_window_start).toLocaleDateString() : 'unknown'} – {auditData.metadata?.sample_window_end ? new Date(auditData.metadata.sample_window_end).toLocaleDateString() : 'unknown'}</span>
+                      <span>As of: {auditData.metadata?.as_of ? new Date(auditData.metadata.as_of).toLocaleString() : 'unknown'}</span>
+                      <span>Timeline coverage: {auditData.data_quality?.timeline_coverage_pct ?? '—'}%</span>
+                      <span>{auditData.metadata?.github_authenticated ? 'Authenticated GitHub API' : 'Unauthenticated GitHub API'}</span>
+                    </div>
+                    {auditData.data_quality?.warnings?.length > 0 && (
+                      <ul className="mt-2 list-disc pl-4 text-amber-300/90">
+                        {auditData.data_quality.warnings.slice(0, 3).map((warning, index) => <li key={index}>{warning}</li>)}
+                      </ul>
+                    )}
+                  </section>
                   
                   {/* High Density Metric Cards Grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                     <MetricCard
-                      label="Evaluated Merged PRs"
-                      value={mergedCount}
-                      unit={`/ ${totalClosed} closed`}
-                      subtext={`${droppedCount} unmerged branches discarded`}
+                      label="PRs in sample"
+                      value={sampleCount}
+                      unit={`${auditData?.open_prs_count || 0} open`}
+                      subtext={`${mergedCount} merged · ${auditData?.unmerged_closed_prs_count || 0} closed unmerged`}
                       status="neutral"
                       icon={GitPullRequest}
-                      footnote="Survival filter"
+                      footnote="Paginated recent sample"
                     />
 
                     <MetricCard
                       label="Flagged Anomalies"
                       value={anomaliesCount}
                       unit={`PR${anomaliesCount === 1 ? '' : 's'}`}
-                      subtext={anomaliesCount > 0 ? 'Exceeded > 1.5x group median' : 'Within normal baselines'}
+                      subtext={anomaliesCount > 0 ? 'Adjusted residual triage signals' : 'No adjusted outliers detected'}
                       status={anomaliesCount > 0 ? 'warning' : 'success'}
                       icon={AlertTriangle}
-                      footnote="> 1.5x median"
+                      footnote="|robust z| ≥ 2.5"
                     />
 
                     <MetricCard
-                      label="Review Consistency"
-                      value={`${reviewHealthPct}%`}
-                      subtext="Conforming to size baseline"
-                      status={reviewHealthPct >= 80 ? 'success' : 'warning'}
+                      label="First reviews observed"
+                      value={firstReviewCount}
+                      unit={`${censoredCount} censored`}
+                      subtext="Right-censored PRs remain in latency estimates"
+                      status="neutral"
                       icon={CheckCircle2}
-                      footnote="Process bounds"
+                      footnote="Queue latency"
                     />
 
                     <MetricCard
@@ -313,7 +494,31 @@ export default function App() {
                       icon={Scale}
                       footnote="v3 REST"
                     />
+
+                    <MetricCard
+                      label="Reviewer Queue"
+                      value={Number(workloadSummary.average_concurrent_prs || 0).toFixed(1)}
+                      unit="active PRs"
+                      subtext={`${workloadSummary.review_event_count || 0} review events synced`}
+                      status="info"
+                      icon={Users}
+                      footnote="First-review snapshot"
+                    />
                   </div>
+
+                  <section className="grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="Review lifecycle stage medians">
+                    {[
+                      ['Request to first review', auditData.stage_metrics?.request_to_first_review],
+                      ['Author response after review', auditData.stage_metrics?.author_response_after_first_review],
+                      ['Approval to merge', auditData.stage_metrics?.approval_to_merge],
+                    ].map(([label, stage]) => (
+                      <div key={label} className="rounded-lg border border-slate-800 bg-slate-900 p-3">
+                        <div className="text-xs text-slate-400">{label}</div>
+                        <div className="mt-1 font-mono text-lg text-slate-100">{stage?.median_hours == null ? '—' : `${stage.median_hours.toFixed(1)}h`}</div>
+                        <div className="text-[11px] text-slate-500">n = {stage?.sample_size || 0}{stage?.measurement_note ? ' · comment proxy' : ''}</div>
+                      </div>
+                    ))}
+                  </section>
 
                   {/* Size-Controlled Review Baselines Breakdown */}
                   <CohortBaselines baselineMedians={baselineMedians} />
@@ -338,6 +543,64 @@ export default function App() {
                   />
                 </div>
               )}
+            </div>
+          )}
+
+          {activeTab === 'reviewer' && (
+            <div className="animate-fade-in">
+              <RequireAuth
+                authUser={authUser}
+                checking={!authChecked}
+                onLogin={handleLogin}
+                role="reviewer"
+              >
+                <ReviewerDashboard
+                  auditData={auditData}
+                  currentRepo={currentRepo}
+                  loading={loading}
+                  error={error}
+                  onRefresh={() => handleRunAudit(currentRepo)}
+                />
+              </RequireAuth>
+            </div>
+          )}
+
+          {activeTab === 'contributor' && (
+            <div className="animate-fade-in">
+              <RequireAuth
+                authUser={authUser}
+                checking={!authChecked}
+                onLogin={handleLogin}
+                role="contributor"
+              >
+                <ContributorDashboard
+                  auditData={auditData}
+                  currentRepo={currentRepo}
+                  loading={loading}
+                  error={error}
+                  onRefresh={() => handleRunAudit(currentRepo)}
+                  authUser={authUser}
+                />
+              </RequireAuth>
+            </div>
+          )}
+
+          {activeTab === 'manager' && (
+            <div className="animate-fade-in">
+              <RequireAuth
+                authUser={authUser}
+                checking={!authChecked}
+                onLogin={handleLogin}
+                role="manager"
+              >
+                <ManagerDashboard
+                  auditData={auditData}
+                  currentRepo={currentRepo}
+                  loading={loading}
+                  error={error}
+                  onRefresh={() => handleRunAudit(currentRepo)}
+                />
+              </RequireAuth>
             </div>
           )}
 
@@ -407,7 +670,7 @@ export default function App() {
         </main>
 
         {/* Global Engineered Footer */}
-        <footer className="border-t border-slate-900 bg-slate-950 px-4 sm:px-6 lg:px-8 py-4 text-[11px] font-mono text-slate-500 select-none">
+        <footer className="no-print border-t border-slate-900 bg-slate-950 px-4 sm:px-6 lg:px-8 py-4 text-[11px] font-mono text-slate-500 select-none">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5">
             <div className="flex items-center space-x-2">
               <span className="font-semibold text-slate-400">RevAudit</span>
@@ -432,6 +695,8 @@ export default function App() {
         </footer>
 
       </div>
+
+      <ColdStartToast show={slowLoading} />
     </div>
   );
 }

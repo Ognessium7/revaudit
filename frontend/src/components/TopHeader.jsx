@@ -7,10 +7,12 @@ import {
   GitPullRequest, 
   Presentation, 
   ChevronRight, 
-  SlidersHorizontal
+  SlidersHorizontal,
+  LogIn,
+  LogOut
 } from 'lucide-react';
 import { SAMPLE_REPOSITORIES } from '../data/sampleAudits';
-import iconSvgSrc from '../../../design/icon.svg';
+import logoMarkSrc from '../../../design/rev_audit_monogram.png';
 
 export default function TopHeader({ 
   activeTab, 
@@ -21,13 +23,19 @@ export default function TopHeader({
   loading,
   currentRepo,
   mobileOpen,
-  setMobileOpen
+  setMobileOpen,
+  authUser,
+  onLogin,
+  onLogout
 }) {
   const [showQuickPicker, setShowQuickPicker] = useState(false);
 
   const getBreadcrumbTitle = () => {
     switch (activeTab) {
-      case 'overview': return 'Overview';
+      case 'overview': return 'Repository Overview';
+      case 'reviewer': return 'Reviewer Triage';
+      case 'contributor': return 'Contributor Dashboard';
+      case 'manager': return 'Manager Report';
       case 'analysis': return 'Review Analysis';
       case 'patterns': return 'Detected Patterns';
       case 'methodology': return 'Methodology & UML';
@@ -38,7 +46,7 @@ export default function TopHeader({
   };
 
   return (
-    <header className="sticky top-0 z-20 bg-slate-900 border-b border-slate-800 font-sans">
+    <header className="no-print sticky top-0 z-20 bg-slate-900 border-b border-slate-800 font-sans">
       <div className="px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4">
         
         {/* Left: Mobile Toggle & Breadcrumbs */}
@@ -57,10 +65,10 @@ export default function TopHeader({
               className="hover:text-slate-200 transition-colors font-semibold text-white cursor-pointer flex items-center space-x-1.5"
             >
               <img 
-                src={iconSvgSrc || "/design/icon.svg"} 
+                src={logoMarkSrc || "/design/rev_audit_monogram.png"} 
                 alt="RevAudit Logo" 
-                className="w-4 h-4 invert opacity-60 object-contain"
-                onError={(e) => { e.target.src = '/icon.svg'; }}
+                className="w-6 h-6 object-contain"
+                onError={(e) => { e.target.src = '/design/rev_audit_monogram.png'; }}
               />
               <span>RevAudit</span>
             </button>
@@ -172,6 +180,30 @@ export default function TopHeader({
             >
               <GitPullRequest className="w-3 h-3 text-slate-400" />
               <span className="hidden sm:inline">Back to Overview</span>
+            </button>
+          )}
+
+          {authUser ? (
+            <button
+              onClick={onLogout}
+              title={`Sign out @${authUser.login}`}
+              className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/80 rounded-md text-xs transition-colors flex items-center space-x-1.5"
+            >
+              {authUser.avatar_url ? (
+                <img src={authUser.avatar_url} alt="" className="w-4 h-4 rounded-full" />
+              ) : (
+                <LogOut className="w-3 h-3" />
+              )}
+              <span className="hidden lg:inline">@{authUser.login}</span>
+            </button>
+          ) : (
+            <button
+              onClick={onLogin}
+              className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/80 rounded-md text-xs transition-colors flex items-center space-x-1.5"
+              title="Sign in with GitHub to use your OAuth token for audits"
+            >
+              <LogIn className="w-3 h-3" />
+              <span className="hidden lg:inline">GitHub Sign In</span>
             </button>
           )}
         </div>

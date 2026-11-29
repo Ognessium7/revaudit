@@ -21,7 +21,7 @@ export const PRESENTATION_SLIDES = [
       },
       {
         title: 'Prototype Integrity',
-        text: 'Live operational analytics engine with zero fabricated data: direct API querying, survival bias filtering, 90% confidence intervals, and 1.5x anomaly threshold detection.'
+        text: 'Live repository analytics using paginated GitHub data, censoring-aware first-review latency, bootstrap uncertainty, and robust adjusted process signals.'
       }
     ],
     speakerNotes: "Welcome. Today Team ArchCoders presents RevAudit. In modern software engineering, 'time-to-merge' is often used as a metric for team velocity. However, this metric is fundamentally broken because it treats all pull requests equally. RevAudit normalizes PR turnaround times using statistical baselines and flags true review anomalies without blaming individual contributors.",
@@ -55,31 +55,31 @@ export const PRESENTATION_SLIDES = [
     id: '03_solution',
     num: '03',
     category: 'Methodology',
-    title: 'Size-Controlled Medians & 1.5x Anomaly Multiplier Pipeline',
-    subtitle: 'The five-stage data cleaning, stratification, and non-parametric anomaly pipeline',
+    title: 'Censoring-Aware Review Latency Analysis',
+    subtitle: 'A five-stage event-based and uncertainty-aware process analysis',
     stages: [
       {
-        step: '1. Ingestion & Survival Imputation',
-        desc: 'Ingests closed PRs via GitHub REST API v3 and discards unmerged/abandoned branches (merged_at != null) to eliminate survivor bias from rejected experiments.'
+        step: '1. Paginated Ingestion',
+        desc: 'Fetches recent open and closed PRs with pagination, metadata, code-change statistics, and timeline events.'
       },
       {
         step: '2. Complexity Stratification',
-        desc: 'Partitions PRs by description character length: Small (<250 chars), Medium (250–1000 chars), and Large (>1000 chars) cohorts.'
+        desc: 'Groups by changed lines and files; records with unavailable code statistics stay in an Unknown cohort.'
       },
       {
-        step: '3. Non-Parametric Median (x̃)',
-        desc: 'Calculates the 50th percentile breakdown-point median for each size cohort, ensuring extreme outliers cannot skew the baseline.'
+        step: '3. First Review & Censoring',
+        desc: 'Measures time to first human review and retains unreviewed PRs as right-censored observations.'
       },
       {
-        step: '4. 90% Confidence Interval',
-        desc: 'Computes sampling uncertainty bounds: CI_90 = x̃ ± 1.645 * (s / sqrt(n)) to provide statistically credible margins.'
+        step: '4. Kaplan–Meier & Bootstrap',
+        desc: 'Estimates cohort medians with Kaplan–Meier and reports percentile bootstrap 95% intervals when support is sufficient.'
       },
       {
-        step: '5. 1.5x Anomaly Multiplier',
-        desc: 'Flags any PR whose review duration exceeds 1.5x the cohort median (Δt > 1.5 * x̃_C) with computed variance ratio R_i.'
+        step: '5. Robust Adjusted Triage',
+        desc: 'Uses Huber regression on latency with code churn, file count, contributor history, and reviewer activity; residual signals are process triage, not quality scores.'
       }
     ],
-    speakerNotes: "Rather than comparing pull requests across the entire repository, RevAudit groups PRs into size cohorts. A small PR is only compared against other small PRs. We compute the median—which resists extreme outliers—and estimate a 90% confidence interval. Any PR taking more than 1.5 times its cohort median is flagged as an anomaly for engineering inspection.",
+    speakerNotes: "RevAudit estimates time to first human review, keeps open and unreviewed work as censored observations, and separates lifecycle stages. Code churn and file count provide coarse scope controls. Bootstrap uncertainty and robust adjusted residuals are surfaced with sample limitations so signals guide process investigation rather than individual evaluation.",
     diagramId: '02_sequence_audit_request'
   },
   {
@@ -116,26 +116,26 @@ export const PRESENTATION_SLIDES = [
     num: '05',
     category: 'System Design',
     title: 'System Architecture & Rapid Prototype Constraints',
-    subtitle: 'High-throughput stateless Python ASGI backend with React + Tailwind SPA',
+    subtitle: 'FastAPI + React audit platform with persistence, workload context, and reporting',
     architecturePoints: [
       {
         layer: 'FastAPI Backend (:8000)',
-        details: 'Python ASGI server running vectorized Pandas data grouping, outlier detection, and GitHub REST API v3 client with error and rate-limit handling.'
+        details: 'Python ASGI server with GitHub OAuth, bounded Link-header pagination, review-event sync, Pandas analytics, workload metrics, and PDF export.'
       },
       {
         layer: 'React Frontend Dashboard (:5173)',
         details: 'Modern reactive SPA serving both as the interactive presentation deck and operational review audit console with instant state synchronization.'
       },
       {
-        layer: 'Stateless Prototype Constraint',
-        details: 'Engineered within academic 4-hour constraints: zero relational database bloat, on-demand live querying, and resilient error recovery.'
+        layer: 'Neon-Compatible Persistence',
+        details: 'SQLAlchemy stores repositories, PRs, review events, and encrypted OAuth sessions; local SQLite remains available for development.'
       },
       {
         layer: 'CORS & Deployment Ready',
         details: 'Fully configured CORS middleware enabling cross-origin integration between Vite frontend, local backend, and production Render endpoints.'
       }
     ],
-    speakerNotes: "Our architecture was designed for rapid empirical research. We avoided the operational friction of setting up heavy databases upfront, prioritizing a clean, live-data statistical engine using FastAPI and Pandas paired with an interactive React dashboard.",
+    speakerNotes: "The current architecture keeps the original FastAPI and Pandas engine while adding the persistence required for pagination, review-event workload analysis, OAuth sessions, and portable PDF reports.",
     diagramId: '06_class_diagram'
   },
   {
@@ -153,7 +153,7 @@ export const PRESENTATION_SLIDES = [
           'FastAPI application routing and CORS architecture (backend/main.py)',
           'Pandas data pipeline for survival imputation and cohort median aggregation',
           'GitHub REST API v3 integration with 403 rate-limit and 404 handler',
-          'Mathematical 90% confidence interval & 1.5x anomaly threshold algorithms'
+          'Kaplan–Meier medians, bootstrap 95% intervals, and robust adjusted process triage'
         ]
       },
       {
@@ -197,27 +197,27 @@ export const PRESENTATION_SLIDES = [
     id: '07_roadmap',
     num: '07',
     category: 'Future Scope',
-    title: 'Future Work: Scaling to Production Infrastructure',
+    title: 'Remaining Work: Scaling to Production Infrastructure',
     subtitle: 'Architectural roadmap for transitioning from lab prototype to enterprise audit platform',
     roadmapItems: [
       {
-        title: '1. Persistent PostgreSQL Database',
-        desc: 'Migrate from on-demand stateless queries to relational storage tracking quarterly team review velocity trends and sprint-over-sprint baseline shifts.'
+        title: '1. Asynchronous Webhook Ingestion',
+        desc: 'Deploy background workers listening to GitHub Webhook events (pull_request.closed) to eliminate on-demand latency for very large repositories.'
       },
       {
-        title: '2. Asynchronous Webhook Ingestion (Celery + Redis)',
-        desc: 'Deploy background worker queues listening to GitHub Webhook events (pull_request.closed) to eliminate on-demand HTTP query latency for large repos (5,000+ PRs).'
+        title: '2. Validated Statistical Estimation',
+        desc: 'Replace prototype mock confidence intervals with a validated estimator and add large-sample performance tests.'
       },
       {
-        title: '3. Reviewer Concurrency & Fatigue ML Model',
-        desc: 'Expand the anomaly engine to count active concurrent PR assignments per reviewer using Bayesian regression to isolate reviewer capacity constraints.'
+        title: '3. Organization Authorization',
+        desc: 'Add repository-level permissions and multi-user organization policies around OAuth sessions.'
       },
       {
-        title: '4. Automated PDF Audit Report Generation',
-        desc: 'Implement ReportLab or headless browser export pipeline generating executive PDF audit summaries for engineering leads and project stakeholders.'
+        title: '4. Production Reporting',
+        desc: 'Add scheduled reports and richer charts to the existing PDF export pipeline.'
       }
     ],
-    speakerNotes: "Looking forward, the next step is adding PostgreSQL for historical sprint baselines, GitHub webhooks for real-time background ingestion, and automated PDF export reports for engineering directors.",
+    speakerNotes: "Persistence, OAuth, reviewer workload context, and PDF export are now implemented. The next production step is asynchronous webhook ingestion and stronger organization-level authorization.",
     diagramId: '05_sequence_pdf_export'
   },
   {
@@ -237,7 +237,7 @@ export const PRESENTATION_SLIDES = [
       },
       {
         title: 'Explicit Sampling Uncertainty',
-        desc: 'All baseline medians display 90% confidence intervals. Small sample cohorts are flagged to prevent overconfidence.'
+        desc: 'Bootstrap 95% intervals are displayed when sample size and event support permit; otherwise uncertainty is clearly marked unavailable.'
       },
       {
         title: 'Confounder-Controlled Evaluation',

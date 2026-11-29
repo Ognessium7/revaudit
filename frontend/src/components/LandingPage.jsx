@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { 
   ArrowRight, 
   BarChart3, 
@@ -8,18 +8,68 @@ import {
   ExternalLink,
   Filter,
   Eye,
-  ChevronRight
+  ChevronRight,
+  LogOut,
+  Zap
 } from 'lucide-react';
-import iconSvgSrc from '../../../design/icon.svg';
+import logoMarkSrc from '../../../design/rev_audit_monogram.png';
+import { setStoredGitHubToken } from '../lib/supabase';
+import { apiUrl } from '../lib/api';
+
+function GithubIcon({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path fillRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clipRule="evenodd" />
+    </svg>
+  );
+}
 
 const heroVideoSrc = `${import.meta.env.BASE_URL}hero-background.mp4`;
 
 export default function LandingPage({ 
   onOpenAudit, 
   onNavigateToMethodology, 
-  onNavigateToPresentation 
+  onNavigateToPresentation,
+  authUser,
+  onLogin,
+  onLogout,
+  onTokenLogin
 }) {
   const videoRef = useRef(null);
+  const [showToken, setShowToken] = useState(false);
+  const [tokenValue, setTokenValue] = useState('');
+  const [tokenError, setTokenError] = useState('');
+  const [tokenLoading, setTokenLoading] = useState(false);
+
+  const handleTokenConnect = async () => {
+    const token = tokenValue.trim();
+    if (!token) {
+      setTokenError('Paste a GitHub personal access token first.');
+      return;
+    }
+    setTokenLoading(true);
+    setTokenError('');
+    try {
+      setStoredGitHubToken(token);
+      const response = await fetch(apiUrl('/api/auth/me'), {
+        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.authenticated || !payload.user) {
+        setStoredGitHubToken(null);
+        throw new Error('GitHub rejected this token. Check its expiry and repository access.');
+      }
+      setTokenValue('');
+      setShowToken(false);
+      onTokenLogin(payload.user);
+    } catch (err) {
+      setStoredGitHubToken(null);
+      setTokenError(err.message || 'Token verification failed.');
+    } finally {
+      setTokenLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (videoRef.current) {
@@ -59,12 +109,12 @@ export default function LandingPage({
         {/* Minimal Transparent Top Navigation Layer */}
         <nav className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full h-20 flex items-center justify-between">
           
-          {/* Brand with icon.svg */}
+          {/* Brand with RevAudit logo */}
           <div className="flex items-center space-x-3">
             <img 
-              src={iconSvgSrc || "/design/icon.svg"} 
+              src={logoMarkSrc || "/design/rev_audit_monogram.png"} 
               alt="RevAudit Logo" 
-              className="w-6 h-6 invert opacity-60 object-contain"
+              className="w-9 h-9 object-contain"
               onError={(e) => {
                 e.target.src = '/icon.svg';
               }}
@@ -115,13 +165,47 @@ export default function LandingPage({
 
           {/* Nav Primary CTA */}
           <div className="flex items-center space-x-3">
-            <button
-              onClick={onOpenAudit}
-              className="px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white font-medium text-sm rounded-lg transition-all shadow-sm flex items-center space-x-1.5 cursor-pointer"
-            >
-              <span>Open Audit</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            {authUser ? (
+              <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-1.5 px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-200">
+                  {authUser.avatar_url ? (
+                    <img src={authUser.avatar_url} alt="" className="w-4 h-4 rounded-full" />
+                  ) : null}
+                  <span>@{authUser.login}</span>
+                </div>
+                <button
+                  onClick={onLogout}
+                  title="Sign out"
+                  className="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg text-xs transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={onOpenAudit}
+                  className="px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white font-medium text-sm rounded-lg transition-all shadow-sm flex items-center space-x-1.5 cursor-pointer"
+                >
+                  <span>Open Audit</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={onLogin}
+                  className="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-950 font-semibold text-sm rounded-lg transition-all shadow-sm flex items-center space-x-2 cursor-pointer"
+                  title="Sign in with GitHub via Supabase"
+                >
+                  <GithubIcon className="w-4 h-4" />
+                  <span>Sign in with GitHub</span>
+                </button>
+                <button
+                  onClick={onOpenAudit}
+                  className="hidden sm:flex px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-medium text-sm rounded-lg border border-slate-700/80 transition-all items-center space-x-1.5 cursor-pointer"
+                >
+                  <span>Demo</span>
+                </button>
+              </div>
+            )}
           </div>
 
         </nav>
@@ -149,21 +233,96 @@ export default function LandingPage({
             </p>
 
             {/* Action CTAs */}
-            <div className="flex flex-wrap items-center gap-3.5 pt-2">
-              <button
-                onClick={onOpenAudit}
-                className="px-6 py-3.5 bg-orange-600 hover:bg-orange-500 text-white font-medium text-sm sm:text-base rounded-lg transition-all shadow-lg flex items-center space-x-2 cursor-pointer"
-              >
-                <span>Open Audit</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+            <div className="space-y-3 pt-2">
+              <div className="flex flex-wrap items-center gap-3.5">
+                {authUser ? (
+                  <button
+                    onClick={onOpenAudit}
+                    className="px-6 py-3.5 bg-orange-600 hover:bg-orange-500 text-white font-medium text-sm sm:text-base rounded-lg transition-all shadow-lg flex items-center space-x-2 cursor-pointer"
+                  >
+                    <span>Launch Audit Dashboard</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      onClick={onLogin}
+                      className="px-6 py-3.5 bg-white hover:bg-slate-100 text-slate-950 font-bold text-sm sm:text-base rounded-lg transition-all shadow-xl flex items-center space-x-2.5 cursor-pointer ring-2 ring-white/20"
+                    >
+                      <GithubIcon className="w-5 h-5" />
+                      <span>Sign in with GitHub</span>
+                    </button>
 
-              <button
-                onClick={onNavigateToMethodology}
-                className="px-6 py-3.5 bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white font-medium text-sm sm:text-base rounded-lg border border-slate-700/80 backdrop-blur-sm transition-all cursor-pointer"
-              >
-                Explore Methodology
-              </button>
+                    <button
+                      onClick={onOpenAudit}
+                      className="px-6 py-3.5 bg-orange-600 hover:bg-orange-500 text-white font-medium text-sm sm:text-base rounded-lg transition-all shadow-lg flex items-center space-x-2 cursor-pointer"
+                    >
+                      <span>Explore Demo Audit</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
+
+                <button
+                  onClick={onNavigateToMethodology}
+                  className="px-6 py-3.5 bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white font-medium text-sm sm:text-base rounded-lg border border-slate-700/80 backdrop-blur-sm transition-all cursor-pointer"
+                >
+                  Explore Methodology
+                </button>
+              </div>
+
+              {authUser ? (
+                <div className="flex items-center space-x-2 text-xs text-emerald-400 font-mono pt-1">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  <span>Active Session: @{authUser.login} • GitHub rate limit unlocked (5,000 requests/hour).</span>
+                </div>
+              ) : (
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center space-x-2 text-xs text-slate-400 font-mono">
+                    <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span>Sign in with GitHub via Supabase to unlock 5,000 requests/hour. Public repositories only.</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowToken((value) => !value)}
+                    className="text-xs text-slate-500 hover:text-orange-300 underline underline-offset-2 transition-colors"
+                  >
+                    Private repo? Use a fine-grained personal access token
+                  </button>
+                  {showToken && (
+                    <div className="max-w-xl rounded-lg border border-slate-700 bg-slate-950/80 p-3 space-y-2">
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <input
+                          type="password"
+                          value={tokenValue}
+                          onChange={(event) => setTokenValue(event.target.value)}
+                          onKeyDown={(event) => event.key === 'Enter' && handleTokenConnect()}
+                          placeholder="github_pat_..."
+                          autoComplete="off"
+                          className="flex-1 rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-mono text-slate-200 outline-none focus:border-orange-400"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleTokenConnect}
+                          disabled={tokenLoading}
+                          className="rounded-md bg-orange-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-orange-400 disabled:opacity-50"
+                        >
+                          {tokenLoading ? 'Checking…' : 'Connect'}
+                        </button>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-slate-500">
+                        Create a token with <strong>Pull requests: Read</strong>, <strong>Issues: Read</strong>,
+                        and <strong>Metadata: Read</strong> on the repositories you need.{' '}
+                        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer" className="text-orange-300 hover:underline">
+                          Create one on GitHub
+                        </a>
+                        .
+                      </p>
+                      {tokenError && <p className="text-[11px] text-rose-400">{tokenError}</p>}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -171,7 +330,7 @@ export default function LandingPage({
 
         {/* Hero Bottom subtle fade */}
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6 w-full flex items-center justify-between text-xs text-slate-400 border-t border-slate-800/40 font-mono">
-          <span>Non-Parametric Medians • 90% Confidence Bounds</span>
+          <span>Kaplan–Meier Medians • Bootstrap 95% Bounds</span>
           <span>UCS503 Software Engineering</span>
         </div>
 
@@ -199,7 +358,7 @@ export default function LandingPage({
               <div className="text-xs font-mono font-bold text-orange-400">01</div>
               <h3 className="text-lg font-semibold text-white">Pull-request complexity</h3>
               <p className="text-sm text-slate-400 leading-relaxed">
-                Stratifies pull requests by change scope and description length (L_body), preventing 5-line typo patches from skewing baselines for 2,000-line subsystem refactors.
+                Uses changed lines and file counts to estimate code scope, with an Unknown group when GitHub cannot provide change statistics.
               </p>
             </div>
 
@@ -217,7 +376,7 @@ export default function LandingPage({
               <div className="text-xs font-mono font-bold text-orange-400">03</div>
               <h3 className="text-lg font-semibold text-white">Repository context</h3>
               <p className="text-sm text-slate-400 leading-relaxed">
-                Derives empirical non-parametric medians from live repository history, guaranteeing 50% breakdown-point resistance against long-tail skew.
+                Estimates time to first human review while retaining censored PRs and reports uncertainty where sample support permits.
               </p>
             </div>
 
@@ -249,7 +408,7 @@ export default function LandingPage({
             <BarChart3 className="w-5 h-5 text-orange-400 mb-2" />
             <h3 className="text-base font-semibold text-white">Statistical Analysis</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Non-parametric median baselines resist skew caused by multi-month inactive pull requests.
+              Kaplan–Meier estimates account for open and unreviewed pull requests instead of dropping them.
             </p>
           </div>
 
@@ -265,7 +424,7 @@ export default function LandingPage({
             <Eye className="w-5 h-5 text-orange-400 mb-2" />
             <h3 className="text-base font-semibold text-white">Uncertainty Estimation</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Calculates 90% confidence intervals via median standard error to flag low-sample uncertainty.
+              Uses Kaplan–Meier survival estimates and bootstrap 95% intervals when cohort data supports them.
             </p>
           </div>
 
@@ -344,7 +503,7 @@ export default function LandingPage({
 
             <div className="p-4 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
               <span className="text-[10px] text-orange-400 font-bold block">05</span>
-              <strong className="text-white block font-sans">1.5x Multiplier</strong>
+              <strong className="text-white block font-sans">Robust Adjusted Model</strong>
               <p className="text-[11px] text-slate-400 font-sans">Size-relative anomaly rule</p>
             </div>
 
@@ -397,10 +556,10 @@ export default function LandingPage({
           </div>
 
           <div className="p-6 rounded-xl border border-slate-800 bg-slate-900/60 space-y-2">
-            <div className="text-xs font-mono font-semibold text-blue-400">90% CI Bounds</div>
+            <div className="text-xs font-mono font-semibold text-blue-400">Bootstrap 95% Bounds</div>
             <h3 className="text-sm font-semibold text-white">Explicit Uncertainty</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              All statistical findings include confidence interval margins to prevent overconfident conclusions on small samples.
+              Bootstrap 95% confidence intervals appear when data supports them; otherwise the interval is explicitly unavailable.
             </p>
           </div>
 
