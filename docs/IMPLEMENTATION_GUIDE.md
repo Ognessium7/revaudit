@@ -187,7 +187,8 @@ queues, without claiming access to GitHub's private assignment state.
 
 1. Build one record per sampled PR, preserving open and closed-unmerged PRs as
    right-censored observations.
-2. Exclude bot authors from cohort and model estimates.
+2. Exclude bot authors and bot reviewers (`type = Bot`, including GitHub Copilot)
+   from cohort and model estimates.
 3. Classify by changed lines and files (Small/Medium/Large/Unknown).
 4. Estimate cohort medians with Kaplan–Meier and a percentile bootstrap 95%
    interval when at least 10 records and 5 events are available.
@@ -310,7 +311,8 @@ FastAPI `/api/audit` endpoint. It has three access paths:
 - **GitHub OAuth** — public repositories with the user's 5,000 req/hr budget.
   Scopes are limited to `read:user`.
 - **Fine-grained token** — selected private repositories with the user's
-  5,000 req/hr budget.
+  5,000 req/hr budget. When an audit returns 401/403/404, the web app opens a
+  guided token modal with the exact repository and permission instructions.
 
 OAuth flow:
 

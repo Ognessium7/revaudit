@@ -25,7 +25,7 @@ export function LoadingState({ repo = '' }) {
   );
 }
 
-export function ErrorState({ error, onRetry }) {
+export function ErrorState({ error, hint, stale, onRetry }) {
   return (
     <div className="p-6 rounded-2xl border border-rose-500/30 bg-rose-500/5 space-y-3 font-mono text-xs animate-fade-in">
       <div className="flex items-start space-x-3">
@@ -38,8 +38,17 @@ export function ErrorState({ error, onRetry }) {
             {error || 'Unable to retrieve repository data from GitHub REST API or RevAudit backend.'}
           </p>
           <p className="text-slate-400 text-[11px] pt-1">
-            Tip: Verify that the repository name follows the <code className="text-slate-300 bg-slate-950 px-1 py-0.5 rounded">owner/repo</code> syntax (e.g. <code className="text-orange-300 bg-slate-950 px-1 py-0.5 rounded">fastapi/fastapi</code>) and check if GitHub API rate limits apply.
+            {hint || (
+              <>
+                Tip: Verify that the repository name follows the <code className="text-slate-300 bg-slate-950 px-1 py-0.5 rounded">owner/repo</code> syntax (e.g. <code className="text-orange-300 bg-slate-950 px-1 py-0.5 rounded">fastapi/fastapi</code>) and check if GitHub API rate limits apply.
+              </>
+            )}
           </p>
+          {stale && (
+            <p className="text-amber-300/90 text-[11px]">
+              The dashboard below is from the previous successful audit of this repository.
+            </p>
+          )}
         </div>
       </div>
 

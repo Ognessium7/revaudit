@@ -2,41 +2,42 @@
 !theme plain
 autonumber
 skinparam BoxPadding 10
-skinparam ParticipantPadding 15
 
-title Sequence Diagram: User Exporting Flagged Analytics to PDF Report
+title Sequence Diagram: PDF Audit Report Compilation
 
 actor "User / Review Lead" as User
-participant "React Frontend\n(Report Generator)" as Frontend
-participant "FastAPI Backend\n(/api/reports/pdf)" as Backend
-participant "ReportLab / PDF Engine\n(Document Renderer)" as PDFEngine
+participant "React SPA\n(Report Generator)" as Frontend
+participant "FastAPI Backend\n/api/reports/pdf" as Backend
+participant "ReportLab PDF Engine" as PDFEngine
 
-User -> Frontend : Click "Export Audit as PDF" button
+User -> Frontend : Click "PDF Report"
 activate Frontend
 
-Frontend -> Frontend : Serialize current audit state\n(repo, baselines, anomaly list, timestamp)
+Frontend -> Frontend : Serialize current audit state\n(owner, repo, baselines, workload, anomalies)
 
-Frontend -> Backend : POST /api/reports/pdf\n{owner, repo, baselines, workload, anomalies}
+Frontend -> Backend : POST /api/reports/pdf\nAuthorization: Bearer <user token> (optional)\n{owner, repo, baselines, workload, anomalies}
 activate Backend
 
-Backend -> Backend : Validate audit payload
+Backend -> Backend : Validate audit payload\nand optional bearer token
 
-Backend -> PDFEngine : build_audit_pdf(audit_payload)
-activate PDFEngine
+alt valid payload
+    Backend -> PDFEngine : build_audit_pdf(audit_payload)
+    activate PDFEngine
+    PDFEngine -> PDFEngine : Render header and executive summary
+    PDFEngine -> PDFEngine : Build cohort baseline charts
+    PDFEngine -> PDFEngine : Build workload-adjusted matrix\nand anomaly table
+    PDFEngine -> PDFEngine : Compile application/pdf stream
+    PDFEngine --> Backend : PDF byte buffer
+    deactivate PDFEngine
+    Backend --> Frontend : 200 OK application/pdf\nContent-Disposition: attachment
+    Frontend -> Frontend : Create Blob URL and download
+    Frontend --> User : RevAudit_{owner}_{repo}.pdf
+else invalid payload
+    Backend --> Frontend : 4xx error detail
+    Frontend --> User : Export error message
+end
 
-PDFEngine -> PDFEngine : Render Header & Executive Summary
-PDFEngine -> PDFEngine : Build Size-Controlled Baseline Bar Charts
-PDFEngine -> PDFEngine : Generate Anomaly Audit Matrix Table\n(PR#, Author, Review Time, CI Margin)
-PDFEngine -> PDFEngine : Compile PDF binary stream (application/pdf)
-
-PDFEngine --> Backend : Return raw PDF byte buffer
-deactivate PDFEngine
-
-Backend --> Frontend : 200 OK (Content-Type: application/pdf, Content-Disposition: attachment)
 deactivate Backend
-
-Frontend -> Frontend : Create Blob URL & trigger browser download
-Frontend --> User : Download "RevAudit_{owner}_{repo}_{date}.pdf"
 deactivate Frontend
 
 @enduml

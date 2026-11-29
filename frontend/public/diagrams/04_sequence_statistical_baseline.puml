@@ -1,0 +1,46 @@
+@startuml sequence_statistical_baseline
+!theme plain
+autonumber
+skinparam BoxPadding 10
+
+title Sequence Diagram: Statistical Engine — Censoring-Aware Baselines & Triage
+
+participant "FastAPI Controller" as API
+participant "Record Builder\nstatistical_engine.py" as Records
+participant "Survival & Robust Model\nNumPy" as Model
+
+API -> Records : build_pull_request_record(raw, detail, timeline, as_of)
+activate Records
+
+Records -> Records : eligible_at = created_at\nor ready_for_review for drafts
+Records -> Records : First independent human review\nreviewer != author and reviewer not a bot
+
+alt first review observed
+    Records -> Records : review_latency = first_review - eligible_at
+else no first review
+    Records -> Records : right-censor at merged_at,\nclosed_at, or audit timestamp
+end
+
+Records -> Records : Classify cohort by changed lines/files\nSmall ≤100 lines & ≤5 files\nMedium ≤1,000 lines & ≤20 files\nLarge above either cutoff, Unknown if missing
+Records --> API : Normalized PR records
+deactivate Records
+
+API -> Model : finalize_analysis(records, owner, repo, metadata)
+activate Model
+
+Model -> Model : Kaplan–Meier median per cohort\n(median only when S(t) reaches 0.5)
+Model -> Model : Bootstrap 500 resamples\n95% CI only when n ≥ 10 and events ≥ 5
+Model -> Model : Huber regression on log latency\nwhen ≥ 25 observed first reviews
+Model -> Model : Workload threshold\n1.5 + 0.15 × active review queue
+Model -> Model : Data-quality warnings for\ncensoring, coverage, and insufficient support
+
+Model --> API : baseline_medians, anomalies,\nworkload_summary, data_quality
+deactivate Model
+
+note over Model
+No confidence interval or adjusted signal is fabricated
+when the event count or sample support is insufficient.
+Self-merged PRs remain censored because merging is not a review.
+end note
+
+@enduml

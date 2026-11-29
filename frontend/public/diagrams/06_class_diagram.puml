@@ -7,79 +7,87 @@ title Class Diagram: RevAudit Domain Architecture
 
 class User {
     +id: int
-    +github_id: string
-    +username: string
-    +email: string
+    +github_id: int
+    +login: string
     +avatar_url: string
-    +role: string
     +created_at: DateTime
-    +get_assigned_prs(): List<PullRequest>
-    +get_review_history(): List<ReviewEvent>
+    +authored_prs(): List<PullRequest>
+    +reviews(): List<ReviewEvent>
 }
 
 class Repository {
     +id: int
-    +github_repo_id: string
     +owner: string
     +name: string
-    +full_name: string
-    +is_private: boolean
+    +default_branch: string
+    +last_synced_at: DateTime
     +created_at: DateTime
-    +last_audited_at: DateTime
-    +fetch_closed_prs(limit: int): List<PullRequest>
-    +compute_repo_health(): float
+    +updated_at: DateTime
+    +pull_requests(): List<PullRequest>
 }
 
 class PullRequest {
     +id: int
-    +github_pr_id: string
-    +number: int
+    +repo_id: int
+    +pr_number: int
     +title: string
-    +body: string
-    +body_length: int
     +author_id: int
     +state: string
-    +is_merged: boolean
+    +body_length: int
+    +size_category: string
+    +additions: int
+    +deletions: int
+    +changed_files: int
     +created_at: DateTime
     +merged_at: DateTime
     +closed_at: DateTime
-    +review_time_hours: float
-    +size_category: string
-    +is_anomaly: boolean
-    +anomaly_ratio: float
-    +calculate_review_time(): float
-    +categorize_size(): string
+    +first_review_at: DateTime
+    +time_to_first_review_hours: float
+    +reviewer_login: string
+    +reviewer_workload: int
+    +dynamic_threshold_ratio: float
+    +is_workload_anomaly: bool
+    +is_anomaly: bool
 }
 
 class ReviewEvent {
     +id: int
+    +github_review_id: int
     +pr_id: int
     +reviewer_id: int
     +state: string
     +submitted_at: DateTime
-    +body: string
-    +time_to_review_hours: float
-    +is_approving(): boolean
+    +reviewer_workload: int
+}
+
+class AuthSession {
+    +id: int
+    +session_hash: string
+    +user_id: int
+    +encrypted_access_token: string
+    +expires_at: DateTime
 }
 
 class StatisticalModel {
-    +model_id: string
-    +confidence_level: float
-    +anomaly_multiplier: float
-    +baseline_medians: Dict<string, float>
-    +confidence_intervals: Dict<string, Tuple>
-    +compute_size_baselines(prs: List<PullRequest>): Dict
-    +calculate_confidence_interval(data: List<float>): Tuple
-    +flag_anomalies(prs: List<PullRequest>): List<PullRequest>
+    +analysis_version: string
+    +sample_limit: int
+    +censoring_rule: string
+    +cohorts: Map<string, Cohort>
+    +baseline_medians: Map<string, float>
+    +workload_summary: Map
+    +compute_cohorts(records): Map
+    +kaplan_meier_median(records): float
+    +bootstrap_interval(records, 500): Tuple
+    +flag_adjusted_signals(records): List
 }
 
-' Relationships
-User "1" -- "0..*" Repository : owns / audits >
+User "1" -- "0..*" Repository : audits >
 Repository "1" *-- "0..*" PullRequest : contains >
 User "1" -- "0..*" PullRequest : authors >
 PullRequest "1" *-- "0..*" ReviewEvent : receives >
 User "1" -- "0..*" ReviewEvent : submits >
-StatisticalModel ..> PullRequest : analyzes & flags >
-StatisticalModel ..> Repository : evaluates >
+User "1" -- "0..*" AuthSession : owns >
+StatisticalModel ..> PullRequest : analyzes & censors >
+StatisticalModel ..> Repository : evaluates cohorts >
 
 @enduml

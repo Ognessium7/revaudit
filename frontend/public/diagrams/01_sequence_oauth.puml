@@ -2,49 +2,52 @@
 !theme plain
 autonumber
 skinparam BoxPadding 10
-skinparam ParticipantPadding 15
 
-title Sequence Diagram: Contributor Login via GitHub OAuth
+title Sequence Diagram: Supabase GitHub OAuth (Public Identity)
 
 actor "Contributor\n(Reviewer/Lead)" as User
-participant "React Frontend\n(RevAudit UI)" as Frontend
-participant "FastAPI Backend\n(OAuth Gateway)" as Backend
-database "Neon/Postgres\n(auth_sessions)" as DB
+participant "React SPA\n(GitHub Pages)" as Frontend
+participant "Supabase Auth\n(GitHub broker)" as Supabase
 participant "GitHub OAuth\nProvider" as GitHub
+participant "FastAPI Backend\n(Render)" as Backend
 
 User -> Frontend : Click "Sign in with GitHub"
 activate Frontend
 
-Frontend -> GitHub : Redirect to /login/oauth/authorize\n(client_id, scope=repo,read:user)
+Frontend -> Supabase : GET /auth/v1/authorize\nprovider=github\nscopes=read:user\nredirect_to=Pages URL
+activate Supabase
+
+Supabase -> GitHub : GET /login/oauth/authorize\nclient_id=RevAudit\nscope=read:user\nredirect_uri=Supabase callback
 activate GitHub
-GitHub --> User : Prompt for GitHub Credentials & Scopes
-User -> GitHub : Authorize Application Permissions
-GitHub --> Backend : Redirect to Callback URL with ?code=AUTH_CODE
+GitHub --> User : Consent screen\n(profile + email only)
+User -> GitHub : Authorize RevAudit
+GitHub --> Supabase : GET /auth/v1/callback?code=...
 deactivate GitHub
 
+Supabase -> GitHub : POST /login/oauth/access_token\n{client_id, client_secret, code}
+activate GitHub
+GitHub --> Supabase : access_token (read:user, user:email)
+deactivate GitHub
+
+Supabase --> Frontend : Redirect to Pages\n#access_token & #provider_token
+deactivate Supabase
+
+Frontend -> Frontend : Persist Supabase session\nand GitHub provider token
+Frontend -> Backend : GET /api/auth/me\nAuthorization: Bearer provider_token
 activate Backend
-Backend -> Backend : GET /auth/github/callback\n{code: AUTH_CODE, state: STATE}
-
-Backend -> GitHub : POST https://github.com/login/oauth/access_token\n{client_id, client_secret, code}
+Backend -> GitHub : GET /user
 activate GitHub
-GitHub --> Backend : 200 OK (access_token, token_type, scope)
+GitHub --> Backend : id, login, avatar_url
 deactivate GitHub
-
-Backend -> GitHub : GET https://api.github.com/user\n(Authorization: Bearer access_token)
-activate GitHub
-GitHub --> Backend : 200 OK (id, login, avatar_url, email)
-deactivate GitHub
-
-Backend -> Backend : Validate OAuth state
-Backend -> Backend : Encrypt GitHub access token
-Backend -> DB : Persist user + encrypted OAuth session
-DB --> Backend : Opaque session identifier
-Backend --> Frontend : Redirect with signed browser session
+Backend --> Frontend : {authenticated: true, user}
 deactivate Backend
 
-Frontend -> Backend : GET /api/auth/me with session cookie
-Backend --> Frontend : {authenticated: true, user: profile}
-Frontend --> User : Display Authenticated Profile & Repositories
+Frontend --> User : Signed in; 5,000 requests/hour
 deactivate Frontend
+
+note over Frontend, Backend
+OAuth is limited to identity and public repository reads.
+Private repositories use the fine-grained PAT flow (diagram 08).
+end note
 
 @enduml

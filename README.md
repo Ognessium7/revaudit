@@ -33,6 +33,8 @@ results, ethics, and future work:
 - [Formal report — PDF](docs/RevAudit_Formal_Report.pdf)
 - [Formal report — Markdown source](docs/FORMAL_REPORT.md)
 - [Formal report — HTML](docs/FORMAL_REPORT.html)
+- [System guide — PDF](docs/RevAudit_System_Guide.pdf)
+- [Project evolution report — PDF](docs/RevAudit_Evolution_Report.pdf)
 - [10-slide project deck — PowerPoint](docs/RevAudit_10_Slide_Deck.pptx)
 - [10-slide project deck — PDF preview](docs/RevAudit_10_Slide_Deck.pdf)
 
@@ -261,10 +263,11 @@ SQLite.
 
 ## 📊 PlantUML Diagrams
 Located in `docs/diagrams/`:
-1. `01_sequence_oauth.puml`: Contributor logging in via GitHub OAuth.
-2. `02_sequence_audit_request.puml`: Frontend requesting a repo audit from FastAPI.
-3. `03_sequence_github_fetch.puml`: Backend fetching and paginating data from GitHub REST API.
-4. `04_sequence_pandas_baseline.puml`: Pandas engine calculating size-controlled baselines and flagging anomalies.
+1. `01_sequence_oauth.puml`: Supabase-brokered GitHub OAuth with the `read:user` scope.
+2. `02_sequence_audit_request.puml`: Frontend requesting a repo audit and handling private-access errors.
+3. `03_sequence_github_fetch.puml`: Backend fetching, paginating, and enriching GitHub data.
+4. `04_sequence_statistical_baseline.puml`: Censoring-aware statistical engine and cohort baselines.
 5. `05_sequence_pdf_export.puml`: User exporting final flagged analytics to a PDF report.
-6. `06_class_diagram.puml`: Domain entity model (`User`, `Repository`, `PullRequest`, `ReviewEvent`, `StatisticalModel`).
+6. `06_class_diagram.puml`: Domain entity model (`User`, `Repository`, `PullRequest`, `ReviewEvent`, `AuthSession`, `StatisticalModel`).
 7. `07_sequence_reviewer_workload.puml`: Review-event ingestion and reviewer queue workload calculation.
+8. `08_sequence_private_token.puml`: Fine-grained PAT flow for private repositories.
