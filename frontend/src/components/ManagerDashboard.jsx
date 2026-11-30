@@ -42,6 +42,8 @@ export default function ManagerDashboard({ auditData, currentRepo, loading, erro
   const observed = auditData.first_review_observed_count ?? 0;
   const censored = auditData.first_review_censored_count ?? 0;
   const anomalous = auditData.anomalies_count ?? anomalies.length;
+  const anomalyStatus = auditData.anomaly_analysis_status || auditData.model?.status || 'unknown';
+  const anomalyAvailable = auditData.anomaly_analysis_available ?? anomalyStatus === 'fitted';
   const medianLatency = auditData.observed_median_first_review_hours;
   const workloadFlagged = workloadEngine.flagged_count ?? workloadAnomalies.length;
 
@@ -86,7 +88,13 @@ export default function ManagerDashboard({ auditData, currentRepo, loading, erro
         <Summary icon={CheckCircle2} label="Merged" value={merged} />
         <Summary icon={Clock3} label="First reviews observed" value={observed} hint={`${censored} censored`} />
         <Summary icon={Scale} label="Median first review" value={medianLatency == null ? '—' : `${Number(medianLatency).toFixed(1)} h`} />
-        <Summary icon={AlertTriangle} label="Robust triage signals" value={anomalous} tone={anomalous ? 'amber' : 'emerald'} />
+        <Summary
+          icon={AlertTriangle}
+          label="Robust triage signals"
+          value={anomalyAvailable ? anomalous : '—'}
+          hint={anomalyAvailable ? undefined : `Analysis unavailable: ${String(anomalyStatus).replaceAll('_', ' ')}`}
+          tone={!anomalyAvailable ? 'slate' : anomalous ? 'amber' : 'emerald'}
+        />
         <Summary
           icon={AlertTriangle}
           label="Workload-adjusted signals"
@@ -159,7 +167,9 @@ export default function ManagerDashboard({ auditData, currentRepo, loading, erro
         />
         {anomalies.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-slate-400">
-            No adjusted triage signals were detected in this sample.
+            {anomalyAvailable
+              ? 'No adjusted triage signals were detected in this sample.'
+              : `Adjusted triage analysis is unavailable (${String(anomalyStatus).replaceAll('_', ' ')}). This does not mean zero anomalies were found.`}
           </p>
         ) : (
           <div className="overflow-x-auto">

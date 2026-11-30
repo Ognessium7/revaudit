@@ -229,7 +229,9 @@ export default function PresentationDeck({ onNavigateToAudit }) {
                 </div>
                 <div className="p-3 rounded-lg bg-slate-950/80 border border-slate-800">
                   <span className="text-[10px] text-slate-500 uppercase">Flagged Anomalies</span>
-                  <strong className="text-rose-400 block text-sm">{slide.caseStudy.anomaliesCount} PRs</strong>
+                  <strong className="text-rose-400 block text-sm">
+                    {slide.caseStudy.anomalyAvailable === false ? 'Not scored' : `${slide.caseStudy.anomaliesCount} PRs`}
+                  </strong>
                 </div>
               </div>
 

@@ -83,7 +83,11 @@ The final phase reduced requested GitHub permissions, fixed production CORS, imp
 | 2026-11-29 | `8a9967b` | Production Pages origin allowed in CORS |
 | 2026-11-29 | `f08e9dc` | Merged-without-review visibility |
 
-The current working tree adds three further changes: a guided **Private repository access** modal, refreshed UML diagrams (including a dedicated PAT sequence), and updated methodology and presentation content. Those are described in the following sections.
+The current working tree adds a guided **Private repository access** modal, refreshed UML diagrams (including a dedicated PAT sequence), updated methodology and presentation content, and three statistical/reporting corrections:
+
+- Kaplan–Meier censoring is now removed at the actual censoring time, not deferred to the next event time.
+- The complexity scatter plot uses observed first reviews and omits missing medians instead of plotting them as zero.
+- Anomaly analysis distinguishes `insufficient_data` from a fitted model that found zero anomalies.
 
 # Architecture Evolution
 
@@ -386,7 +390,7 @@ The Manifest V3 extension is a thin client over the same `/api/audit` endpoint.
 
 # Appendix A — Commit Timeline
 
-The project has 50 commits. The table below lists every commit from the first prototype to the final least-privilege work.
+The project has grown past 50 commits. The table below lists the major milestones from the first prototype to the final least-privilege work; merge commits and documentation-only follow-ups are omitted.
 
 | Date | Commit | Subject |
 |---|---|---|
