@@ -25,6 +25,8 @@ export default function DetectedPatternsView({
   const anomaliesCount = anomalies.length;
   const mergedCount = auditData?.merged_prs_count || 0;
   const anomalyRate = mergedCount > 0 ? ((anomaliesCount / mergedCount) * 100).toFixed(1) : '0.0';
+  const anomalyStatus = auditData?.anomaly_analysis_status || auditData?.model?.status || 'unknown';
+  const analysisAvailable = auditData?.anomaly_analysis_available ?? anomalyStatus === 'fitted';
 
   return (
     <div className="space-y-6">
@@ -33,8 +35,10 @@ export default function DetectedPatternsView({
         subtitle={`Pull requests with unusual adjusted first-review latency for ${currentRepo || 'target repository'}`}
         badges={[
           { 
-            label: `${anomaliesCount} Anomalies (${anomalyRate}% of cohort)`, 
-            color: anomaliesCount > 0 ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' 
+            label: analysisAvailable ? `${anomaliesCount} Anomalies (${anomalyRate}% of cohort)` : 'Anomaly analysis unavailable', 
+            color: !analysisAvailable
+              ? 'bg-slate-800 text-slate-300 border-slate-700'
+              : anomaliesCount > 0 ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' 
           },
           { label: 'Robust residual |z| ≥ 2.5', color: 'bg-slate-800 text-slate-300 border-slate-700' }
         ]}
@@ -70,8 +74,8 @@ export default function DetectedPatternsView({
 
         <div className="flex items-center space-x-2 text-[11px] text-slate-400">
           <span>Anomaly Rate:</span>
-          <strong className={`font-bold ${anomaliesCount > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
-            {anomalyRate}%
+          <strong className={`font-bold ${!analysisAvailable ? 'text-slate-400' : anomaliesCount > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
+            {analysisAvailable ? `${anomalyRate}%` : 'Not scored'}
           </strong>
         </div>
       </div>
@@ -81,6 +85,8 @@ export default function DetectedPatternsView({
         anomalies={anomalies}
         repoOwner={repoOwner}
         repoName={repoName}
+        analysisAvailable={analysisAvailable}
+        analysisStatus={anomalyStatus}
       />
     </div>
   );

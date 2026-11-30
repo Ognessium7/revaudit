@@ -7,16 +7,16 @@ export function CohortLatencyChart({ baselineMedians = {} }) {
   const cohortKeys = ['Small', 'Medium', 'Large', 'Unknown'];
   const cohortsData = cohortKeys.map((key) => {
     const d = baselineMedians?.[key];
-    const median = d?.median_hours ?? 0;
-    const ciLower = d?.confidence_interval_95 ? d.confidence_interval_95[0] : 0;
-    const ciUpper = d?.confidence_interval_95 ? d.confidence_interval_95[1] : 0;
+    const median = d?.median_hours ?? null;
+    const ciLower = d?.confidence_interval_95 ? d.confidence_interval_95[0] : null;
+    const ciUpper = d?.confidence_interval_95 ? d.confidence_interval_95[1] : null;
     const sample = d ? d.sample_size : 0;
     const estimated = d?.median_hours != null;
     return { key, median, ciLower, ciUpper, sample, estimated, hasInterval: Boolean(d?.confidence_interval_95) };
   });
 
   const maxVal = Math.max(
-    ...cohortsData.map(c => c.ciUpper),
+    ...cohortsData.flatMap(c => [c.median, c.ciUpper].filter(value => value != null)),
     10.0
   );
 
@@ -78,11 +78,11 @@ export function CohortLatencyChart({ baselineMedians = {} }) {
             const xCenter = padding.left + idx * colWidth + colWidth / 2;
             const barWidth = 40;
             const barX = xCenter - barWidth / 2;
-            const barY = yScale(c.median) + padding.top;
-            const barH = Math.max(2, innerHeight - yScale(c.median));
+            const barY = c.estimated ? yScale(c.median) + padding.top : null;
+            const barH = c.estimated ? Math.max(2, innerHeight - yScale(c.median)) : 0;
 
-            const ciY1 = yScale(c.ciUpper) + padding.top;
-            const ciY2 = yScale(c.ciLower) + padding.top;
+            const ciY1 = c.hasInterval ? yScale(c.ciUpper) + padding.top : null;
+            const ciY2 = c.hasInterval ? yScale(c.ciLower) + padding.top : null;
 
             const isHovered = hoveredCohort === c.key;
 
@@ -105,18 +105,29 @@ export function CohortLatencyChart({ baselineMedians = {} }) {
                     className="transition-colors duration-150"
                   />
                 ) : (
-                  <rect
-                    x={barX}
-                    y={padding.top + innerHeight - 4}
-                    width={barWidth}
-                    height={4}
-                    rx="1"
-                    fill="#334155"
-                  />
+                  <g>
+                    <line
+                      x1={barX}
+                      y1={padding.top + innerHeight - 1}
+                      x2={barX + barWidth}
+                      y2={padding.top + innerHeight - 1}
+                      stroke="#475569"
+                      strokeWidth="1"
+                      strokeDasharray="3 3"
+                    />
+                    <text
+                      x={xCenter}
+                      y={padding.top + innerHeight - 7}
+                      textAnchor="middle"
+                      className="text-[9px] font-mono fill-slate-500"
+                    >
+                      {c.sample === 0 ? 'no data' : 'not reached'}
+                    </text>
+                  </g>
                 )}
 
                 {/* Bootstrap 95% interval whisker */}
-                {c.sample > 0 && c.hasInterval && (
+                {c.sample > 0 && c.hasInterval && ciY1 != null && ciY2 != null && (
                   <g stroke="#93c5fd" strokeWidth="1.5">
                     <line x1={xCenter} y1={ciY1} x2={xCenter} y2={ciY2} />
                     <line x1={xCenter - 5} y1={ciY1} x2={xCenter + 5} y2={ciY1} />
@@ -179,45 +190,54 @@ export function CohortLatencyChart({ baselineMedians = {} }) {
   );
 }
 
-export function TurnaroundScatterChart({ anomalies = [], baselineMedians = {}, onSelectAnomaly }) {
+export function TurnaroundScatterChart({ anomalies = [], baselineMedians = {}, pullRequests = [], onSelectAnomaly }) {
   const [selectedPointId, setSelectedPointId] = useState(null);
 
-  // Build real data points from anomalies list and baseline cohorts
-  const realPoints = anomalies.map((a, idx) => ({
-    id: `anomaly_${a.pr_number || idx}`,
-    raw: a,
-    prNumber: a.pr_number,
-    title: a.title,
-    author: a.author,
-    size: a.changed_lines || 0,
-    time: a.review_time_hours || 0,
-    cohort: a.size_category || 'Small',
-    groupMedian: a.group_median_hours || 0,
-    ratio: a.standardized_residual || 0,
-    htmlUrl: a.html_url,
-    isAnomaly: true
-  }));
+  const anomalyByPr = new Map(anomalies.map((item) => [String(item.pr_number), item]));
 
-  // Baseline cohort reference points
-  const cohortPoints = Object.entries(baselineMedians).map(([cat, val]) => ({
-    id: `median_${cat}`,
-    raw: null,
-    prNumber: `Cohort ${cat}`,
-    title: `${cat} Cohort Median Reference`,
-    author: 'baseline',
-    size: cat === 'Small' ? 50 : cat === 'Medium' ? 500 : cat === 'Large' ? 1500 : 0,
-    time: val.median_hours || 0,
-    cohort: cat,
-    groupMedian: val.median_hours,
-    ratio: 1.0,
-    htmlUrl: null,
-    isAnomaly: false
-  }));
+  const reviewedPoints = pullRequests
+    .filter((pr) => pr.first_review_observed === true && pr.first_review_latency_hours != null)
+    .map((pr) => {
+      const anomaly = anomalyByPr.get(String(pr.pr_number));
+      const groupMedian = baselineMedians?.[pr.size_category]?.median_hours ?? anomaly?.group_median_hours ?? null;
+      return {
+        id: `pr_${pr.pr_number}`,
+        raw: anomaly || pr,
+        prNumber: pr.pr_number,
+        title: pr.title,
+        author: pr.author,
+        size: pr.changed_lines != null ? Number(pr.changed_lines) : 2500,
+        time: Number(pr.first_review_latency_hours),
+        cohort: pr.size_category || 'Unknown',
+        groupMedian,
+        ratio: anomaly?.standardized_residual ?? pr.standardized_residual ?? 0,
+        htmlUrl: pr.html_url,
+        isAnomaly: Boolean(anomaly || pr.is_anomaly),
+        synthetic: false,
+      };
+    });
 
-  const allDisplayPoints = realPoints.length > 0 ? [...cohortPoints, ...realPoints] : cohortPoints;
-  const selectedPoint = allDisplayPoints.find(p => p.id === selectedPointId) || null;
+  const cohortPoints = Object.entries(baselineMedians || {})
+    .filter(([, value]) => value?.median_hours != null)
+    .map(([cohort, value]) => ({
+      id: `median_${cohort}`,
+      raw: null,
+      prNumber: `${cohort} median`,
+      title: `${cohort} cohort median`,
+      author: 'baseline',
+      size: cohort === 'Small' ? 50 : cohort === 'Medium' ? 500 : cohort === 'Large' ? 1500 : 2500,
+      time: Number(value.median_hours),
+      cohort,
+      groupMedian: Number(value.median_hours),
+      ratio: 1.0,
+      htmlUrl: null,
+      isAnomaly: false,
+      synthetic: true,
+    }));
 
-  const maxTime = Math.max(...allDisplayPoints.map(p => p.time), 10.0);
+  const allDisplayPoints = [...cohortPoints, ...reviewedPoints];
+  const selectedPoint = allDisplayPoints.find((point) => point.id === selectedPointId) || null;
+  const maxTime = Math.max(...allDisplayPoints.map((point) => point.time), 10.0);
   const maxSize = 2500;
 
   const chartHeight = 200;
@@ -237,16 +257,15 @@ export function TurnaroundScatterChart({ anomalies = [], baselineMedians = {}, o
           <span>Review Latency vs. PR Complexity</span>
         </h4>
         <p className="text-xs text-slate-400 mt-0.5">
-          First-review queue latency (hours) plotted against changed lines. Click points to inspect.
+          Observed first reviews only. Censored PRs are counted in cohort coverage; missing medians are not plotted as zero.
         </p>
       </div>
 
       <div className="w-full overflow-x-auto">
-        <svg 
-          viewBox={`0 0 ${chartWidth} ${chartHeight}`} 
+        <svg
+          viewBox={`0 0 ${chartWidth} ${chartHeight}`}
           className="w-full h-auto min-w-[420px] select-none font-sans"
         >
-          {/* Y Grid */}
           {[0, 0.25, 0.5, 0.75, 1.0].map((frac, idx) => {
             const val = maxTime * 1.15 * frac;
             const y = yScale(val) + padding.top;
@@ -273,7 +292,6 @@ export function TurnaroundScatterChart({ anomalies = [], baselineMedians = {}, o
             );
           })}
 
-          {/* Cohort Vertical Guides */}
           <line
             x1={padding.left + xScale(250)}
             y1={padding.top}
@@ -293,65 +311,68 @@ export function TurnaroundScatterChart({ anomalies = [], baselineMedians = {}, o
             strokeDasharray="2 2"
           />
 
-          {/* Data Points */}
-          {allDisplayPoints.map((p) => {
-            const cx = padding.left + xScale(p.size);
-            const cy = padding.top + yScale(p.time);
-            const isSelected = selectedPointId === p.id;
+          {reviewedPoints.length === 0 && (
+            <text
+              x={padding.left + innerWidth / 2}
+              y={padding.top + innerHeight / 2}
+              textAnchor="middle"
+              className="text-[10px] font-sans fill-slate-500"
+            >
+              No observed first reviews in this sample
+            </text>
+          )}
 
-            if (p.isAnomaly) {
+          {allDisplayPoints.map((point) => {
+            const cx = padding.left + xScale(point.size);
+            const cy = padding.top + yScale(point.time);
+            const isSelected = selectedPointId === point.id;
+
+            if (point.synthetic) {
               return (
-                <g 
-                  key={p.id}
-                  onClick={() => setSelectedPointId(isSelected ? null : p.id)}
-                  className="cursor-pointer"
-                >
+                <g key={point.id} onClick={() => setSelectedPointId(isSelected ? null : point.id)} className="cursor-pointer">
                   <circle
                     cx={cx}
                     cy={cy}
-                    r={isSelected ? "8" : "6"}
-                    fill="#ef4444"
-                    fillOpacity={isSelected ? "1" : "0.85"}
-                    stroke={isSelected ? "#fecaca" : "#dc2626"}
-                    strokeWidth={isSelected ? "2" : "1.5"}
+                    r={isSelected ? 7 : 5}
+                    fill="#0f172a"
+                    stroke="#60a5fa"
+                    strokeWidth="1.5"
+                    strokeDasharray="2 2"
                   />
+                </g>
+              );
+            }
+
+            return (
+              <g key={point.id} onClick={() => setSelectedPointId(isSelected ? null : point.id)} className="cursor-pointer">
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={isSelected ? (point.isAnomaly ? 8 : 6) : (point.isAnomaly ? 6 : 4.5)}
+                  fill={point.isAnomaly ? '#ef4444' : '#3b82f6'}
+                  fillOpacity={isSelected ? '1' : '0.85'}
+                  stroke={point.isAnomaly ? '#dc2626' : '#2563eb'}
+                  strokeWidth={isSelected ? '2' : '1'}
+                />
+                {point.isAnomaly && (
                   <text
                     x={cx}
                     y={cy - 10}
                     textAnchor="middle"
                     className="text-[9px] font-mono font-medium fill-rose-300 pointer-events-none"
                   >
-                    #{p.prNumber} ({p.ratio > 0 ? '+' : ''}{p.ratio} z)
+                    #{point.prNumber} ({point.ratio > 0 ? '+' : ''}{point.ratio} z)
                   </text>
-                </g>
-              );
-            }
-
-            return (
-              <g 
-                key={p.id}
-                onClick={() => setSelectedPointId(isSelected ? null : p.id)}
-                className="cursor-pointer"
-              >
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={isSelected ? "6" : "4.5"}
-                  fill="#3b82f6"
-                  fillOpacity={isSelected ? "1" : "0.75"}
-                  stroke={isSelected ? "#93c5fd" : "#2563eb"}
-                  strokeWidth={isSelected ? "2" : "1"}
-                />
+                )}
               </g>
             );
           })}
 
-          {/* X Axis Labels */}
           <text x={padding.left + xScale(125)} y={chartHeight - 12} textAnchor="middle" className="text-[10px] font-sans fill-slate-400">
-            Small (≤100 lines)
+            Small
           </text>
           <text x={padding.left + xScale(625)} y={chartHeight - 12} textAnchor="middle" className="text-[10px] font-sans fill-slate-400">
-            Medium (≤1,000 lines)
+            Medium
           </text>
           <text x={padding.left + xScale(1750)} y={chartHeight - 12} textAnchor="middle" className="text-[10px] font-sans fill-slate-400">
             Large / Unknown
@@ -359,23 +380,26 @@ export function TurnaroundScatterChart({ anomalies = [], baselineMedians = {}, o
         </svg>
       </div>
 
-      {/* Point Inspector Popover / Details Bar */}
       {selectedPoint && (
         <div className="p-2.5 rounded bg-slate-950 border border-slate-800 flex items-center justify-between text-xs animate-fade-in">
           <div className="space-y-0.5 max-w-[70%] truncate">
             <div className="flex items-center space-x-2">
               <span className={`font-mono font-medium ${selectedPoint.isAnomaly ? 'text-rose-400' : 'text-blue-400'}`}>
-                {selectedPoint.isAnomaly ? `PR #${selectedPoint.prNumber}` : selectedPoint.title}
+                {selectedPoint.synthetic ? selectedPoint.title : `PR #${selectedPoint.prNumber}`}
               </span>
               <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">
                 {selectedPoint.cohort} Cohort
               </span>
             </div>
-            <p className="text-[11px] text-slate-300 truncate">
-              {selectedPoint.title || 'Pull Request inspection'}
-            </p>
+            {!selectedPoint.synthetic && (
+              <p className="text-[11px] text-slate-300 truncate">{selectedPoint.title}</p>
+            )}
             <div className="text-[10px] text-slate-400 font-mono">
-              First review: <strong className="text-slate-200">{selectedPoint.time.toFixed(2)}h</strong> • Cohort median: {selectedPoint.groupMedian.toFixed(2)}h {selectedPoint.isAnomaly && `(${selectedPoint.ratio > 0 ? '+' : ''}${selectedPoint.ratio} z)`}
+              {selectedPoint.synthetic ? 'Cohort median' : 'First review'}: <strong className="text-slate-200">{selectedPoint.time.toFixed(2)}h</strong>
+              {!selectedPoint.synthetic && (
+                <> • Cohort median: {selectedPoint.groupMedian == null ? 'not reached' : `${Number(selectedPoint.groupMedian).toFixed(2)}h`}</>
+              )}
+              {selectedPoint.isAnomaly && ` (${selectedPoint.ratio > 0 ? '+' : ''}${selectedPoint.ratio} z)`}
             </div>
           </div>
 
@@ -412,11 +436,15 @@ export function TurnaroundScatterChart({ anomalies = [], baselineMedians = {}, o
         <div className="flex items-center space-x-3">
           <span className="flex items-center space-x-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span>
-            <span>Cohort Baseline Reference</span>
+            <span>Observed first review</span>
           </span>
           <span className="flex items-center space-x-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
             <span>Adjusted latency signal</span>
+          </span>
+          <span className="flex items-center space-x-1.5">
+            <span className="w-2.5 h-2.5 rounded-full border border-blue-400 border-dashed inline-block"></span>
+            <span>Cohort median</span>
           </span>
         </div>
       </div>

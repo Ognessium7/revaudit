@@ -57,19 +57,19 @@
 - **Sample:** 50 recent PRs across a nine-day window.
 - **Observed first reviews:** 20.
 - **Censored observations:** 30.
-- **Flagged adjusted anomalies:** 0.
+- **Flagged adjusted anomalies:** Not scored — the Huber model has insufficient data.
 
 | Cohort | n | Median | 95% CI | Workload rule |
 |---|---:|---|---|---|
-| Small (≤100 lines/≤5 files) | 40 | **Median not reached** | Unavailable (15 events / 25 censored) | `1.5 + 0.15 × queue` |
-| Medium (≤1,000/≤20) | 10 | **63.24 hours** | Unavailable (5 events) | `1.5 + 0.15 × queue` |
+| Small (≤100 lines/≤5 files) | 39 | **46.34 hours** | **[12.22, 69.83]** | `1.5 + 0.15 × queue` |
+| Medium (≤1,000/≤20) | 11 | **63.24 hours** | Unavailable (5 events) | `1.5 + 0.15 × queue` |
 | Large | 0 | — | — | — |
 
-**Censoring takeaway:** 30 PRs had no formal first review and remain censored. The Small cohort therefore reports “median not reached” instead of averaging only its 15 observed reviews.
+**Censoring takeaway:** 30 PRs had no formal first review and remain censored. After correcting the Kaplan–Meier censoring order, both cohorts yield an estimated median; only Small has enough event support for a bootstrap interval.
 
 **Diagram:** `docs/diagrams/04_sequence_statistical_baseline.puml`
 
-> **Speaker notes:** This is a live sample, not a mock. The Small cohort has 40 PRs but only 15 observed reviews, so the survival curve never reaches 50%. The Medium cohort has a median but too little event support for a stable interval. This is the behaviour we want: report what the data supports, and refuse to fabricate the rest.
+> **Speaker notes:** This is a live sample, not a mock. The Small cohort has a 46-hour median with a bootstrap interval; the Medium cohort has a 63-hour median without a stable interval. The censored PRs remain in the curve. The anomaly model reports insufficient data, which is not the same as zero anomalies.
 
 ---
 

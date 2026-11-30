@@ -190,14 +190,18 @@ queues, without claiming access to GitHub's private assignment state.
 2. Exclude bot authors and bot reviewers (`type = Bot`, including GitHub Copilot)
    from cohort and model estimates.
 3. Classify by changed lines and files (Small/Medium/Large/Unknown).
-4. Estimate cohort medians with Kaplan–Meier and a percentile bootstrap 95%
-   interval when at least 10 records and 5 events are available.
+4. Estimate cohort medians with Kaplan–Meier, removing censored observations
+   at their actual censoring time, and a percentile bootstrap 95% interval when
+   at least 10 records and 5 events are available.
 5. Fit a Huber robust regression of `log1p(first-review hours)` on churn, files,
    first-time contributor status, and prior-7-day reviewer activity.
 6. Flag `|robust z| ≥ 2.5` as a process triage signal in either direction.
 7. Apply the workload-adjusted ratio threshold as a second, independent signal.
 
-Both signals are triage aids, not quality or performance judgments.
+The payload exposes `anomaly_analysis_status` and `anomaly_analysis_available`
+so the UI can distinguish `insufficient_data` from a fitted model that found
+zero anomalies. Both signals are triage aids, not quality or performance
+judgments.
 
 ## 9. Export a PDF audit report
 
