@@ -64,14 +64,22 @@ def _km_median(records: Sequence[Dict[str, Any]]) -> Optional[float]:
     ]
     if not valid:
         return None
+    valid.sort()
     at_risk, survival = len(valid), 1.0
-    for time in sorted({t for t, event in valid if event}):
-        events = sum(1 for t, event in valid if t == time and event)
-        censored = sum(1 for t, event in valid if t == time and not event)
-        if at_risk:
+    index = 0
+    while index < len(valid):
+        time = valid[index][0]
+        events = censored = 0
+        while index < len(valid) and valid[index][0] == time:
+            if valid[index][1]:
+                events += 1
+            else:
+                censored += 1
+            index += 1
+        if events and at_risk > 0:
             survival *= 1.0 - events / at_risk
-        if survival <= 0.5:
-            return round(time, 2)
+            if survival <= 0.5:
+                return round(time, 2)
         at_risk -= events + censored
     return None
 
@@ -564,6 +572,8 @@ def finalize_analysis(pull_requests: List[Dict[str, Any]], owner: str, repo: str
         "stage_metrics": stage_metrics,
         "baseline_medians": baselines,
         "anomalies_count": len(anomalies), "anomalies": anomalies,
+        "anomaly_analysis_status": model.get("status"),
+        "anomaly_analysis_available": model.get("status") == "fitted",
         "workload_summary": workload_summary,
         "workload_engine": workload_engine,
         "workload_anomalies": workload_anomalies,

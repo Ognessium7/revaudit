@@ -27,7 +27,7 @@ img{max-width:100%;border:1px solid #cbd5e1;border-radius:4px;margin:7pt 0;page-
 strong{color:#0f172a}
 .toc{list-style:none;margin:2pt 0 0;padding:0;font-family:Arial,sans-serif;font-size:9.8pt}
 .toc li{display:block;margin:4pt 0;break-inside:avoid;overflow:hidden}
-.toc a{color:#111827;text-decoration:none;flex:0 1 auto}
+.toc a{color:#111827;text-decoration:none}
 .toc .dots{display:none}
 .toc .pg{color:#334155;font-variant-numeric:tabular-nums;font-weight:600;float:right;min-width:18px;text-align:right}
 .cover{page-break-after:always;break-after:page;height:297mm;padding:38mm 22mm 20mm;display:flex;flex-direction:column;background:#fff}
@@ -47,7 +47,7 @@ strong{color:#0f172a}
   <h1>Project Evolution</h1>
   <div class="subtitle">From the first prototype to the deployed, least-privilege review audit platform</div>
   <table>
-    <tr><td>Team</td><td>ArchCoders — Dheeraj Kumar, Vaibhav Goyal, Adityaraj Singh, Sparsh Khandelwal</td></tr><tr><td>Faculty Advisor</td><td>Dr. Sukhpal Singh</td></tr><tr><td>Institution</td><td>Thapar Institute of Engineering and Technology</td></tr><tr><td>Period</td><td>12 September 2026 — 29 November 2026</td></tr><tr><td>Repository</td><td>github.com/adityaraj868/revaudit</td></tr><tr><td>History</td><td>50 commits · 4 implementation phases</td></tr>
+    <tr><td>Team</td><td>ArchCoders — Dheeraj Kumar, Vaibhav Goyal, Adityaraj Singh, Sparsh Khandelwal</td></tr><tr><td>Faculty Advisor</td><td>Dr. Sukhpal Singh</td></tr><tr><td>Institution</td><td>Thapar Institute of Engineering and Technology</td></tr><tr><td>Period</td><td>12 September 2026 — 29 November 2026</td></tr><tr><td>Repository</td><td>github.com/adityaraj868/revaudit</td></tr><tr><td>History</td><td>50+ commits · 4 implementation phases</td></tr>
   </table>
   <div class="footer"><span>RevAudit</span><span>Censoring-aware review effort analysis</span></div>
 </section><main class="content"><h2 id="table-of-contents">Table of Contents</h2><ol class="toc"><li><a href="#executive-summary">Executive Summary</a><span class="dots"></span><span class="pg">2</span></li>
@@ -273,7 +273,12 @@ strong{color:#0f172a}
 </tr>
 </tbody>
 </table>
-<p>The current working tree adds three further changes: a guided <strong>Private repository access</strong> modal, refreshed UML diagrams (including a dedicated PAT sequence), and updated methodology and presentation content. Those are described in the following sections.</p>
+<p>The current working tree adds a guided <strong>Private repository access</strong> modal, refreshed UML diagrams (including a dedicated PAT sequence), updated methodology and presentation content, and three statistical/reporting corrections:</p>
+<ul>
+<li>Kaplan–Meier censoring is now removed at the actual censoring time, not deferred to the next event time.</li>
+<li>The complexity scatter plot uses observed first reviews and omits missing medians instead of plotting them as zero.</li>
+<li>Anomaly analysis distinguishes <code>insufficient_data</code> from a fitted model that found zero anomalies.</li>
+</ul>
 <h1 id="architecture-evolution">Architecture Evolution</h1>
 <h2 id="from-prototype-to-platform">From prototype to platform</h2>
 <p>The original shape was a simple React dashboard calling a FastAPI process that used Pandas to calculate medians. The final shape is a shared audit API used by four clients:</p>
@@ -703,7 +708,7 @@ Supabase Auth + Postgres ───────────────┘
 <li><strong>Retention and deletion controls</strong> for private data.</li>
 </ol>
 <h1 id="appendix-a-commit-timeline">Appendix A — Commit Timeline</h1>
-<p>The project has 50 commits. The table below lists every commit from the first prototype to the final least-privilege work.</p>
+<p>The project has grown past 50 commits. The table below lists the major milestones from the first prototype to the final least-privilege work; merge commits and documentation-only follow-ups are omitted.</p>
 <table>
 <thead>
 <tr>

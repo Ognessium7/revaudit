@@ -54,6 +54,8 @@ export default function ReviewAnalysisView({
   const anomalies = auditData?.anomalies || [];
   const totalSample = auditData?.total_prs_in_sample || 0;
   const censoredCount = auditData?.first_review_censored_count || 0;
+  const anomalyStatus = auditData?.anomaly_analysis_status || auditData?.model?.status || 'unknown';
+  const anomalyAvailable = auditData?.anomaly_analysis_available ?? anomalyStatus === 'fitted';
 
   const cohortDefinitions = [
     { key: 'Small', name: 'Small PRs', range: '≤100 lines; ≤5 files', desc: 'Lower code churn' },
@@ -80,7 +82,7 @@ export default function ReviewAnalysisView({
         badges={[
           { label: `${totalSample} PRs Sampled`, color: 'bg-slate-800 text-slate-300 border-slate-700' },
           { label: `${censoredCount} Right-Censored`, color: 'bg-slate-800 text-slate-400 border-slate-700' },
-          { label: `${anomalies.length} Flagged Outliers`, color: anomalies.length > 0 ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' }
+          { label: anomalyAvailable ? `${anomalies.length} Flagged Outliers` : 'Anomaly analysis unavailable', color: !anomalyAvailable ? 'bg-slate-800 text-slate-300 border-slate-700' : anomalies.length > 0 ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' }
         ]}
         actions={
           onRefresh && (
@@ -110,11 +112,13 @@ export default function ReviewAnalysisView({
 
         <div className="p-3.5 rounded-xl border border-slate-800 bg-slate-900">
           <div className="text-xs text-slate-400 font-medium">Flagged Outliers</div>
-          <div className="text-xl font-bold font-mono text-amber-400 mt-1">
-            {anomalies.length} <span className="text-xs font-normal text-slate-400 font-sans">PRs</span>
+          <div className={`text-xl font-bold font-mono mt-1 ${anomalyAvailable ? 'text-amber-400' : 'text-slate-400'}`}>
+            {anomalyAvailable ? anomalies.length : '—'} <span className="text-xs font-normal text-slate-400 font-sans">{anomalyAvailable ? 'PRs' : 'Not scored'}</span>
           </div>
           <div className="text-[11px] text-slate-400 mt-1">
-            Adjusted robust residual threshold |z| ≥ 2.5
+            {anomalyAvailable
+              ? 'Adjusted robust residual threshold |z| ≥ 2.5'
+              : `Analysis unavailable: ${String(anomalyStatus).replaceAll('_', ' ')}`}
           </div>
         </div>
 
@@ -211,6 +215,7 @@ export default function ReviewAnalysisView({
         <TurnaroundScatterChart 
           anomalies={anomalies} 
           baselineMedians={baselineMedians} 
+          pullRequests={auditData.pull_requests}
           onSelectAnomaly={handleOpenEvidence}
         />
       </div>

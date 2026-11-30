@@ -14,7 +14,9 @@ import EvidenceModal from './EvidenceModal';
 export default function AnomalyTable({ 
   anomalies = [], 
   repoOwner = '', 
-  repoName = '' 
+  repoName = '',
+  analysisAvailable = true,
+  analysisStatus = 'fitted',
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCohort, setSelectedCohort] = useState('ALL');
@@ -62,8 +64,8 @@ export default function AnomalyTable({
           <h3 className="text-sm font-semibold text-white">
             Flagged Review Anomalies
           </h3>
-          <span className="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-            {anomalies.length} Detected
+          <span className={`text-xs px-2 py-0.5 rounded border ${analysisAvailable ? 'bg-slate-800 text-slate-300 border-slate-700' : 'bg-amber-500/10 text-amber-300 border-amber-500/30'}`}>
+            {analysisAvailable ? `${anomalies.length} Detected` : 'Not scored'}
           </span>
         </div>
 
@@ -94,7 +96,18 @@ export default function AnomalyTable({
       </div>
 
       <div className="border border-slate-800 rounded-lg overflow-hidden bg-slate-900">
-        {sorted.length === 0 ? (
+        {!analysisAvailable ? (
+          <div className="p-8 text-center space-y-1.5">
+            <AlertTriangle className="w-6 h-6 text-amber-400 mx-auto" />
+            <h4 className="text-xs font-semibold text-slate-200">
+              Adjusted anomaly analysis is unavailable
+            </h4>
+            <p className="text-xs text-slate-400 max-w-md mx-auto">
+              Status: <span className="font-mono text-amber-300">{String(analysisStatus).replaceAll('_', ' ')}</span>.
+              This does not mean zero anomalies were found. The model requires at least 25 observed first reviews with complete scope and reviewer-activity inputs.
+            </p>
+          </div>
+        ) : sorted.length === 0 ? (
           <div className="p-8 text-center space-y-1.5">
             <CheckCircle2 className="w-6 h-6 text-emerald-400 mx-auto" />
             <h4 className="text-xs font-semibold text-slate-200">

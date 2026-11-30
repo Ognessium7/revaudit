@@ -287,6 +287,14 @@ The engine returns warnings and coverage fields:
 
 The UI never fabricates a median, interval, or adjusted score when the support is missing.
 
+### Correctness fixes in the current iteration
+
+Three reporting bugs were corrected after the first live demo:
+
+1. **Kaplan–Meier censoring order.** Censored observations are now removed from the at-risk set at their actual censoring time, not only when a later event occurs. The earlier implementation kept censored PRs at risk until the next event, which inflated survival and could delay or suppress the median.
+2. **Scatter plot values.** The complexity chart now plots actual observed first reviews. Missing cohort medians are omitted instead of being converted to zero, and censored PRs remain visible in the coverage cards rather than appearing as 0-hour reviews.
+3. **Anomaly availability.** `anomalies_count = 0` is no longer presented as “no anomalies found” when the Huber model could not be fitted. The UI now shows **Not scored / Analysis unavailable** with the model status, while a fitted model with zero flags shows **No adjusted outliers detected**.
+
 # Backend API and Persistence
 
 ## API surface
@@ -463,13 +471,12 @@ user:email read:user
 
 A 50-PR sample produced:
 
-- 21 observed first reviews and 29 censored observations in the sample used for the first case study;
-- after excluding Copilot review events, the corrected sample produced 20 observed reviews and 30 censored observations;
-- Small cohort: n = 40, 15 events, median not reached;
-- Medium cohort: n = 10, 5 events, median 63.24 hours;
-- no adjusted anomaly because the sample lacked the required complete observed reviews.
+- 20 observed first reviews and 30 censored observations after excluding Copilot review events;
+- Small cohort: n = 39, 15 events, median 46.34 hours, bootstrap interval [12.22, 69.83];
+- Medium cohort: n = 11, 5 events, median 63.24 hours, no stable interval;
+- the Huber model reports `insufficient_data`, so the UI shows **Not scored**, not “0 anomalies.”
 
-This example is useful for a demo because it shows both an estimated median and an honest “not reached” result.
+This example is useful for a demo because it shows estimated survival medians, a supported interval, an unsupported interval, and the difference between “not scored” and “zero anomalies.”
 
 ## Suggested demo repositories
 
@@ -477,11 +484,11 @@ The following samples were measured with the corrected bot filter (`type = Bot` 
 
 | Repository | Observed / censored | What it demonstrates |
 |---|---|---|
-| `django/django` | 20 / 30 | Best all-round demo: Small median not reached, Medium median 63.24 hours |
-| `grafana/grafana` | 8 / 38 | Fast Small-PR queue (1.63 hours) with sparse support |
-| `microsoft/TypeScript` | 16 / 34 | Small-PR median 42.59 hours; mostly Medium/Large censored |
-| `microsoft/vscode` | 13 / 37 | Large active queue (44 open PRs), heavy censoring, no median |
-| `fastapi/fastapi` | 3 / 47 | Clear “median not reached” and low formal-review culture |
+| `django/django` | 20 / 30 | Best all-round demo: Small median 46.34h with CI, Medium median 63.24h without CI |
+| `microsoft/vscode` | 20 / 30 | Medium median 4.39h and Large median 5.12h; large active queue |
+| `microsoft/TypeScript` | 16 / 34 | Small median 42.59h; most Medium/Large cohorts censored |
+| `grafana/grafana` | 7 / 40 | Mostly censored; shows median-not-reached behaviour |
+| `fastapi/fastapi` | 3 / 47 | Very low formal-review culture; fragile estimates |
 | `adityaraj868/neuro_interface` | 2 / 2 | Both PRs self-merged; best for the Merged without review card |
 
 For a short demo, use `django/django`, then `adityaraj868/neuro_interface` for the self-merge explanation, and finally a private repository to show the guided token modal.
@@ -512,7 +519,7 @@ For a short demo, use `django/django`, then `adityaraj868/neuro_interface` for t
 
 1. Open `https://adityaraj868.github.io/revaudit/`.
 2. Sign in with GitHub and show the consent screen: only profile/email, no repository access.
-3. Audit `django/django` and explain the Small cohort’s “median not reached” versus the Medium median.
+3. Audit `django/django` and explain the Small cohort’s 46.34-hour median with its bootstrap interval versus the Medium cohort’s 63.24-hour median without one.
 4. Open the Contributor Dashboard and enter a contributor username; show the merged-without-review card.
 5. Try a private repository to trigger the private-access modal; explain the fine-grained token instructions.
 6. Export the manager report as PDF.

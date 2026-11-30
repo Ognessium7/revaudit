@@ -368,10 +368,16 @@ export default function App() {
     };
     init();
     return () => { ignore = true; };
+    // The initial audit is intentionally run once; handleRunAudit closes over the initial state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const parsedActiveRepo = parseRepo(currentRepo) || { owner: 'fastapi', repo: 'fastapi' };
   const anomaliesCount = auditData?.anomalies_count || auditData?.anomalies?.length || 0;
+  const anomalyModel = auditData?.model || {};
+  const anomalyStatus = auditData?.anomaly_analysis_status || anomalyModel.status || 'unknown';
+  const anomalyAnalysisAvailable = auditData?.anomaly_analysis_available ?? anomalyStatus === 'fitted';
+  const anomalyStatusLabel = String(anomalyStatus).replaceAll('_', ' ');
   const mergedCount = auditData?.merged_prs_count || 0;
   const sampleCount = auditData?.total_prs_in_sample ?? mergedCount;
   const firstReviewCount = auditData?.first_review_observed_count ?? mergedCount;
@@ -566,10 +572,12 @@ export default function App() {
 
                     <MetricCard
                       label="Flagged Anomalies"
-                      value={anomaliesCount}
-                      unit={`PR${anomaliesCount === 1 ? '' : 's'}`}
-                      subtext={anomaliesCount > 0 ? 'Adjusted residual triage signals' : 'No adjusted outliers detected'}
-                      status={anomaliesCount > 0 ? 'warning' : 'success'}
+                      value={anomalyAnalysisAvailable ? anomaliesCount : '—'}
+                      unit={anomalyAnalysisAvailable ? `PR${anomaliesCount === 1 ? '' : 's'}` : 'Not scored'}
+                      subtext={anomalyAnalysisAvailable
+                        ? (anomaliesCount > 0 ? 'Adjusted residual triage signals' : 'No adjusted outliers detected')
+                        : `Analysis unavailable: ${anomalyStatusLabel}`}
+                      status={anomalyAnalysisAvailable ? (anomaliesCount > 0 ? 'warning' : 'success') : 'neutral'}
                       icon={AlertTriangle}
                       footnote="|robust z| ≥ 2.5"
                     />
@@ -631,6 +639,7 @@ export default function App() {
                     <TurnaroundScatterChart
                       anomalies={anomalies}
                       baselineMedians={baselineMedians}
+                      pullRequests={auditData.pull_requests}
                     />
                   </div>
 
@@ -639,6 +648,8 @@ export default function App() {
                     anomalies={anomalies}
                     repoOwner={parsedActiveRepo.owner}
                     repoName={parsedActiveRepo.repo}
+                    analysisAvailable={anomalyAnalysisAvailable}
+                    analysisStatus={anomalyStatus}
                   />
                 </div>
               )}

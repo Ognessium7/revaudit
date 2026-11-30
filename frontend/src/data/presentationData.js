@@ -92,17 +92,18 @@ export const PRESENTATION_SLIDES = [
       repo: 'django/django',
       totalSample: 50,
       totalClosed: 30,
-      mergedCount: 11,
+      mergedCount: 12,
       observedCount: 20,
       censoredCount: 30,
       anomaliesCount: 0,
+      anomalyAvailable: false,
       cohorts: [
-        { name: 'Small (≤100 lines, ≤5 files)', n: 40, median: 'Median not reached', ci: 'Unavailable (15 events / 25 censored)', threshold: '1.5 + 0.15 × queue' },
-        { name: 'Medium (≤1,000 lines, ≤20 files)', n: 10, median: '63.24 hours', ci: 'Unavailable (5 events)', threshold: '1.5 + 0.15 × queue' }
+        { name: 'Small (≤100 lines, ≤5 files)', n: 39, median: '46.34 hours', ci: '[12.22, 69.83]', threshold: '1.5 + 0.15 × queue' },
+        { name: 'Medium (≤1,000 lines, ≤20 files)', n: 11, median: '63.24 hours', ci: 'Unavailable (5 events)', threshold: '1.5 + 0.15 × queue' }
       ],
-      note: 'Thirty PRs had no formal first review and remain censored. The Small cohort therefore reports “median not reached” instead of averaging only its 15 observed reviews. The Medium cohort has enough events to estimate a median, but not enough support for a stable 95% interval.'
+      note: 'Thirty PRs had no formal first review and remain censored. After correcting the Kaplan–Meier censoring order, both cohorts yield an estimated median; only the Small cohort has enough event support for a bootstrap interval. The censored PRs remain in the curve rather than being averaged away.'
     },
-    speakerNotes: "This is a live django/django sample, not a mock. Fifty recent PRs produced 20 observed first reviews and 30 censored observations. The Small cohort has 40 PRs but only 15 observed reviews, so the survival curve never reaches 50% and the median is reported as not reached. The Medium cohort has a 63-hour median but too little event support for a stable interval. This is the behaviour we want: report what the data supports, and refuse to fabricate the rest.",
+    speakerNotes: "This is a live django/django sample, not a mock. Fifty recent PRs produced 20 observed first reviews and 30 censored observations. After fixing the censoring order, the Small cohort yields a 46-hour median with a bootstrap interval, while the Medium cohort yields a 63-hour median without a stable interval. The censored PRs stay in the curve. The anomaly model still reports insufficient data rather than claiming zero anomalies.",
     diagramId: '04_sequence_statistical_baseline'
   },
   {

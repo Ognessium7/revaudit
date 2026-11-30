@@ -27,7 +27,7 @@ img{max-width:100%;border:1px solid #cbd5e1;border-radius:4px;margin:7pt 0;page-
 strong{color:#0f172a}
 .toc{list-style:none;margin:2pt 0 0;padding:0;font-family:Arial,sans-serif;font-size:9.8pt}
 .toc li{display:block;margin:4pt 0;break-inside:avoid;overflow:hidden}
-.toc a{color:#111827;text-decoration:none;flex:0 1 auto}
+.toc a{color:#111827;text-decoration:none}
 .toc .dots{display:none}
 .toc .pg{color:#334155;font-variant-numeric:tabular-nums;font-weight:600;float:right;min-width:18px;text-align:right}
 .cover{page-break-after:always;break-after:page;height:297mm;padding:38mm 22mm 20mm;display:flex;flex-direction:column;background:#fff}
@@ -403,6 +403,13 @@ Authorization: Bearer &lt;optional user token&gt;
 <li>interval availability.</li>
 </ul>
 <p>The UI never fabricates a median, interval, or adjusted score when the support is missing.</p>
+<h3 id="correctness-fixes-in-the-current-iteration">Correctness fixes in the current iteration</h3>
+<p>Three reporting bugs were corrected after the first live demo:</p>
+<ol>
+<li><strong>Kaplan–Meier censoring order.</strong> Censored observations are now removed from the at-risk set at their actual censoring time, not only when a later event occurs. The earlier implementation kept censored PRs at risk until the next event, which inflated survival and could delay or suppress the median.</li>
+<li><strong>Scatter plot values.</strong> The complexity chart now plots actual observed first reviews. Missing cohort medians are omitted instead of being converted to zero, and censored PRs remain visible in the coverage cards rather than appearing as 0-hour reviews.</li>
+<li><strong>Anomaly availability.</strong> <code>anomalies_count = 0</code> is no longer presented as “no anomalies found” when the Huber model could not be fitted. The UI now shows <strong>Not scored / Analysis unavailable</strong> with the model status, while a fitted model with zero flags shows <strong>No adjusted outliers detected</strong>.</li>
+</ol>
 <h1 id="backend-api-and-persistence">Backend API and Persistence</h1>
 <h2 id="api-surface">API surface</h2>
 <table>
@@ -644,13 +651,12 @@ GITHUB_OAUTH_SCOPE=read:user user:email
 <h2 id="example-audit-djangodjango">Example audit: <code>django/django</code></h2>
 <p>A 50-PR sample produced:</p>
 <ul>
-<li>21 observed first reviews and 29 censored observations in the sample used for the first case study;</li>
-<li>after excluding Copilot review events, the corrected sample produced 20 observed reviews and 30 censored observations;</li>
-<li>Small cohort: n = 40, 15 events, median not reached;</li>
-<li>Medium cohort: n = 10, 5 events, median 63.24 hours;</li>
-<li>no adjusted anomaly because the sample lacked the required complete observed reviews.</li>
+<li>20 observed first reviews and 30 censored observations after excluding Copilot review events;</li>
+<li>Small cohort: n = 39, 15 events, median 46.34 hours, bootstrap interval [12.22, 69.83];</li>
+<li>Medium cohort: n = 11, 5 events, median 63.24 hours, no stable interval;</li>
+<li>the Huber model reports <code>insufficient_data</code>, so the UI shows <strong>Not scored</strong>, not “0 anomalies.”</li>
 </ul>
-<p>This example is useful for a demo because it shows both an estimated median and an honest “not reached” result.</p>
+<p>This example is useful for a demo because it shows estimated survival medians, a supported interval, an unsupported interval, and the difference between “not scored” and “zero anomalies.”</p>
 <h2 id="suggested-demo-repositories">Suggested demo repositories</h2>
 <p>The following samples were measured with the corrected bot filter (<code>type = Bot</code> excluded, including GitHub Copilot reviews). A 50-PR sample is the UI default; the backend accepts up to 200.</p>
 <table>
@@ -665,27 +671,27 @@ GITHUB_OAUTH_SCOPE=read:user user:email
 <tr>
 <td><code>django/django</code></td>
 <td>20 / 30</td>
-<td>Best all-round demo: Small median not reached, Medium median 63.24 hours</td>
+<td>Best all-round demo: Small median 46.34h with CI, Medium median 63.24h without CI</td>
 </tr>
 <tr>
-<td><code>grafana/grafana</code></td>
-<td>8 / 38</td>
-<td>Fast Small-PR queue (1.63 hours) with sparse support</td>
+<td><code>microsoft/vscode</code></td>
+<td>20 / 30</td>
+<td>Medium median 4.39h and Large median 5.12h; large active queue</td>
 </tr>
 <tr>
 <td><code>microsoft/TypeScript</code></td>
 <td>16 / 34</td>
-<td>Small-PR median 42.59 hours; mostly Medium/Large censored</td>
+<td>Small median 42.59h; most Medium/Large cohorts censored</td>
 </tr>
 <tr>
-<td><code>microsoft/vscode</code></td>
-<td>13 / 37</td>
-<td>Large active queue (44 open PRs), heavy censoring, no median</td>
+<td><code>grafana/grafana</code></td>
+<td>7 / 40</td>
+<td>Mostly censored; shows median-not-reached behaviour</td>
 </tr>
 <tr>
 <td><code>fastapi/fastapi</code></td>
 <td>3 / 47</td>
-<td>Clear “median not reached” and low formal-review culture</td>
+<td>Very low formal-review culture; fragile estimates</td>
 </tr>
 <tr>
 <td><code>adityaraj868/neuro_interface</code></td>
@@ -719,7 +725,7 @@ GITHUB_OAUTH_SCOPE=read:user user:email
 <ol>
 <li>Open <code>https://adityaraj868.github.io/revaudit/</code>.</li>
 <li>Sign in with GitHub and show the consent screen: only profile/email, no repository access.</li>
-<li>Audit <code>django/django</code> and explain the Small cohort’s “median not reached” versus the Medium median.</li>
+<li>Audit <code>django/django</code> and explain the Small cohort’s 46.34-hour median with its bootstrap interval versus the Medium cohort’s 63.24-hour median without one.</li>
 <li>Open the Contributor Dashboard and enter a contributor username; show the merged-without-review card.</li>
 <li>Try a private repository to trigger the private-access modal; explain the fine-grained token instructions.</li>
 <li>Export the manager report as PDF.</li>
