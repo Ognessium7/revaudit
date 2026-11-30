@@ -88,6 +88,7 @@ The current working tree adds a guided **Private repository access** modal, refr
 - Kaplan–Meier censoring is now removed at the actual censoring time, not deferred to the next event time.
 - The complexity scatter plot uses observed first reviews and omits missing medians instead of plotting them as zero.
 - Anomaly analysis distinguishes `insufficient_data` from a fitted model that found zero anomalies.
+- A rejected stored token is cleared and the audit retries once without credentials, so a public repository is not mislabeled as private because of a stale browser token.
 
 # Architecture Evolution
 

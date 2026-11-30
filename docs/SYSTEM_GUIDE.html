@@ -525,6 +525,7 @@ Authorization: Bearer &lt;optional user token&gt;
 <h2 id="private-repository-modal">Private-repository modal</h2>
 <p><img alt="Guided private-repository token modal" src="images/private-modal.png" /></p>
 <p>When an audit returns 401, 403, or 404, the app opens a guided modal. It explains how to create a fine-grained token, which repositories to select, which permissions to grant, and how to retry. The token is verified through <code>/api/auth/me</code>, stored only in the browser, and sent as a Bearer token on the retry.</p>
+<p>A stale saved token is handled automatically. If <code>/api/audit</code> returns <code>401</code>, the SPA clears the stored token and retries once without credentials. A public repository then succeeds with the server token; a private repository falls through to the modal. The modal title distinguishes <code>401</code> (token rejected), <code>403</code> (permissions/SSO), and <code>404</code> (private, missing, or inaccessible).</p>
 <h1 id="browser-extension">Browser Extension</h1>
 <p>The Manifest V3 extension is a thin client over the same <code>/api/audit</code> endpoint.</p>
 <table>

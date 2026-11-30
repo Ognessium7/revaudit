@@ -5,11 +5,19 @@ import { setStoredGitHubToken } from '../lib/supabase';
 
 const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new';
 
-export default function PrivateRepoAccessModal({ repo, onClose, onConnected }) {
+export default function PrivateRepoAccessModal({ repo, status, onClose, onConnected, onClearToken }) {
   const [token, setToken] = useState('');
   const [error, setError] = useState('');
   const [connecting, setConnecting] = useState(false);
   const inputRef = useRef(null);
+  const authFailure = status === 401;
+  const accessDenied = status === 403;
+  const title = authFailure ? 'GitHub token rejected' : accessDenied ? 'Repository access denied' : 'Repository access';
+  const description = authFailure
+    ? `GitHub rejected the saved token for ${repo}. It may be expired or revoked. Sign in again, or paste a new fine-grained token.`
+    : accessDenied
+      ? `GitHub denied access to ${repo}. The token may lack Pull requests/Issues read access, or the organization may require SAML SSO.`
+      : `GitHub did not allow this audit of ${repo}. It may be private, missing, or your current token may not include it.`;
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -61,11 +69,8 @@ export default function PrivateRepoAccessModal({ repo, onClose, onConnected }) {
               <KeyRound className="h-4 w-4" />
             </div>
             <div>
-              <h2 id="private-repo-title" className="text-sm font-semibold text-white">Private repository access</h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                GitHub did not allow this audit of <span className="font-mono text-slate-200">{repo}</span>.
-                It may be private, or your current token may not include it.
-              </p>
+              <h2 id="private-repo-title" className="text-sm font-semibold text-white">{title}</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">{description}</p>
             </div>
           </div>
           <button
@@ -162,6 +167,16 @@ export default function PrivateRepoAccessModal({ repo, onClose, onConnected }) {
               The token stays in this browser and is sent to the RevAudit API for GitHub reads. It is not stored in the database.
               If the repository belongs to an organization with SAML SSO, approve the token for that organization.
             </p>
+            {onClearToken && (
+              <button
+                type="button"
+                onClick={onClearToken}
+                disabled={connecting}
+                className="text-[11px] text-slate-400 underline underline-offset-2 transition-colors hover:text-orange-300 disabled:opacity-50"
+              >
+                Public repository? Clear the saved token and retry
+              </button>
+            )}
           </div>
         </div>
 
