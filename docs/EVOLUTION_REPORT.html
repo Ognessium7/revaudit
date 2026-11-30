@@ -278,6 +278,7 @@ strong{color:#0f172a}
 <li>Kaplan–Meier censoring is now removed at the actual censoring time, not deferred to the next event time.</li>
 <li>The complexity scatter plot uses observed first reviews and omits missing medians instead of plotting them as zero.</li>
 <li>Anomaly analysis distinguishes <code>insufficient_data</code> from a fitted model that found zero anomalies.</li>
+<li>A rejected stored token is cleared and the audit retries once without credentials, so a public repository is not mislabeled as private because of a stale browser token.</li>
 </ul>
 <h1 id="architecture-evolution">Architecture Evolution</h1>
 <h2 id="from-prototype-to-platform">From prototype to platform</h2>
