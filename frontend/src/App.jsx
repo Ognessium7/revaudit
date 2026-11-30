@@ -185,15 +185,22 @@ export default function App() {
     setPrivatePrompt(null);
     if (repoChanged) setAuditData(null);
     setCurrentRepo(parsed.slug);
-    const hasToken = Boolean(getStoredGitHubToken());
+    let hasToken = Boolean(getStoredGitHubToken());
 
     try {
       const liveUrl = apiUrl(`/api/audit?owner=${encodeURIComponent(parsed.owner)}&repo=${encodeURIComponent(parsed.repo)}`);
-      const response = await fetch(liveUrl, {
+      const runRequest = () => fetch(liveUrl, {
         method: 'GET',
         headers: getAuthHeaders(),
         credentials: 'include',
       }).catch(() => null);
+      let response = await runRequest();
+      if (response?.status === 401 && hasToken) {
+        // A rejected stored token should not block a public repository.
+        setStoredGitHubToken(null);
+        hasToken = false;
+        response = await runRequest();
+      }
       const status = response?.status ?? null;
 
       if (response?.ok) {
@@ -225,6 +232,12 @@ export default function App() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleClearTokenAndRetry = () => {
+    setStoredGitHubToken(null);
+    setPrivatePrompt(null);
+    handleRunAudit(currentRepo);
   };
 
   const handlePrivateTokenConnected = (user) => {
@@ -352,6 +365,9 @@ export default function App() {
       .then((payload) => {
         if (payload?.authenticated && payload.user) {
           setAuthUser((prev) => ({ ...prev, ...payload.user }));
+        } else if (payload?.authenticated === false && getStoredGitHubToken()) {
+          // A stale provider token must not be sent on public audits.
+          setStoredGitHubToken(null);
         }
       })
       .catch(() => null)
@@ -416,8 +432,10 @@ export default function App() {
         {privatePrompt && (
           <PrivateRepoAccessModal
             repo={privatePrompt.slug}
+            status={privatePrompt.status}
             onClose={() => setPrivatePrompt(null)}
             onConnected={handlePrivateTokenConnected}
+            onClearToken={handleClearTokenAndRetry}
           />
         )}
       </>
@@ -432,8 +450,10 @@ export default function App() {
       {privatePrompt && (
         <PrivateRepoAccessModal
           repo={privatePrompt.slug}
+          status={privatePrompt.status}
           onClose={() => setPrivatePrompt(null)}
           onConnected={handlePrivateTokenConnected}
+          onClearToken={handleClearTokenAndRetry}
         />
       )}
       
