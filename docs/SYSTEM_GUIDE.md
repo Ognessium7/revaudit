@@ -365,7 +365,7 @@ The manager view presents the cohort matrix, adjusted signals, and workload cove
 
 When an audit returns 401, 403, or 404, the app opens a guided modal. It explains how to create a fine-grained token, which repositories to select, which permissions to grant, and how to retry. The token is verified through `/api/auth/me`, stored only in the browser, and sent as a Bearer token on the retry.
 
-A stale saved token is handled automatically. If `/api/audit` returns `401`, the SPA clears the stored token and retries once without credentials. A public repository then succeeds with the server token; a private repository falls through to the modal. The modal title distinguishes `401` (token rejected), `403` (permissions/SSO), and `404` (private, missing, or inaccessible).
+A stale saved token is handled automatically. If `/api/audit` returns `401`, the SPA clears the stored token, clears the optional backend session cookie, and retries once without credentials. A public repository then succeeds with the server token; a private repository falls through to the modal. The modal title distinguishes `401` (token rejected), `403` (permissions/SSO), and `404` (private, missing, or inaccessible).
 
 # Browser Extension
 

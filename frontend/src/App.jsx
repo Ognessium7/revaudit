@@ -195,9 +195,13 @@ export default function App() {
         credentials: 'include',
       }).catch(() => null);
       let response = await runRequest();
-      if (response?.status === 401 && hasToken) {
-        // A rejected stored token should not block a public repository.
+      if (response?.status === 401) {
+        // A rejected browser or backend session token must not block a public repository.
         setStoredGitHubToken(null);
+        await fetch(apiUrl('/api/auth/logout'), {
+          method: 'POST',
+          credentials: 'include',
+        }).catch(() => null);
         hasToken = false;
         response = await runRequest();
       }
@@ -234,8 +238,12 @@ export default function App() {
     }
   };
 
-  const handleClearTokenAndRetry = () => {
+  const handleClearTokenAndRetry = async () => {
     setStoredGitHubToken(null);
+    await fetch(apiUrl('/api/auth/logout'), {
+      method: 'POST',
+      credentials: 'include',
+    }).catch(() => null);
     setPrivatePrompt(null);
     handleRunAudit(currentRepo);
   };
